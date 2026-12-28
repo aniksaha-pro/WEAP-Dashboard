@@ -3,866 +3,329 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>WEAP Sales & Collections: Target-Achievement Analysis – Dec 2026</title>
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- SheetJS (xlsx) CDN for parsing Excel files -->
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <!-- Google Font: Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <title>WEAP Sales &amp; Collections: Target-Achievement Analysis</title>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
   <style>
+    :root {
+      --header-bg: #2f3b49;
+      --subhead-bg: #3b4b5c;
+      --border: #cbd5e1;
+      --text: #1e293b;
+      --peach: #fce4d6;
+      --blue-gray: #b4c6e7;
+      --blue-dark: #8ea9db;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background-color: #f1f5f9;
-      color: #1e293b;
+      font-family: "Segoe UI", Arial, sans-serif;
+      background: #f1f5f9;
+      color: var(--text);
+      padding: 16px;
     }
-
-    /* Executive Report Table Styling */
-    .report-table {
-      border-collapse: collapse;
-      width: 100%;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .report-table th,
-    .report-table td {
-      border: 1px solid #94a3b8;
-      padding: 6px 8px;
-      font-size: 12.5px;
-      line-height: 1.25;
-      white-space: nowrap;
-    }
-
-    .report-table thead th {
-      background-color: #3a4654;
-      color: #ffffff;
-      font-weight: 700;
-      text-align: center;
-      vertical-align: middle;
-      position: sticky;
-      top: 0;
-      z-index: 10;
-    }
-
-    .report-table thead th.col-target {
-      background-color: #cfe2e5;
-      color: #1e293b;
-    }
-
-    .report-table thead th.col-achieve {
-      background-color: #7ea0b7;
-      color: #ffffff;
-    }
-
-    .report-table thead th.col-achieve-pct {
-      background-color: #cfe2e5;
-      color: #1e293b;
-    }
-
-    .report-table thead th.col-collection {
-      background-color: #8ea9b8;
-      color: #ffffff;
-    }
-
-    .report-table thead th.col-coll-pct {
-      background-color: #d9e2e8;
-      color: #1e293b;
-    }
-
-    /* Network Alternating Tint */
-    .network-tint {
-      background-color: #dce6f2;
-    }
-
-    .network-white {
-      background-color: #ffffff;
-    }
-
-    /* Subtotal Row Styling (#fce4d6) */
-    .subtotal-row td {
-      background-color: #fce4d6 !important;
-      font-weight: 700;
-      color: #0f172a;
-      border-top: 1.5px solid #64748b;
-      border-bottom: 1.5px solid #64748b;
-    }
-
-    /* Monthly Total Section Styling (#b4c6e7 / #8ea9db) */
-    .monthly-total-row td {
-      background: linear-gradient(90deg, #b4c6e7 0%, #c8d7f0 100%) !important;
-      font-weight: 600;
-      color: #0f172a;
-    }
-
-    .monthly-total-row.highlight td {
-      background: linear-gradient(90deg, #a2b8e0 0%, #b4c6e7 100%) !important;
-      font-weight: 700;
-    }
-
-    .monthly-grand-total td {
-      background: linear-gradient(90deg, #8ea9db 0%, #a5bce4 100%) !important;
-      font-weight: 800;
-      font-size: 13px;
-      color: #0f172a;
-      border-top: 2px solid #334155;
-      border-bottom: 2px solid #334155;
-    }
-
-    /* Inline Horizontal Data-Bar Progress Fill (Excel Conditional Formatting Style) */
-    .databar-cell {
-      position: relative;
-      padding: 0 !important;
-      min-width: 78px;
-      background-color: #ffffff;
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      background: #fff;
+      border-radius: 8px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.08);
       overflow: hidden;
     }
-
-    .databar-fill {
-      position: absolute;
-      top: 1px;
-      bottom: 1px;
-      left: 1px;
-      border-radius: 1px;
-      z-index: 1;
-      transition: width 0.4s ease;
+    .topbar {
+      background: var(--header-bg);
+      color: #fff;
+      padding: 16px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
     }
-
-    .databar-fill.bar-order {
-      background: linear-gradient(90deg, #8f959b 0%, #f1f5f9 100%);
-      border-right: 1px solid #94a3b8;
+    .topbar h1 { font-size: 1.25rem; font-weight: 700; }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
     }
-
-    .databar-fill.bar-achieve {
-      background: linear-gradient(90deg, #9ec5e6 0%, #edf5fc 100%);
-      border-right: 1px solid #7fb3de;
+    .controls input[type="text"] {
+      padding: 6px 10px;
+      border-radius: 4px;
+      border: 1px solid #64748b;
+      font-size: 0.9rem;
     }
-
-    .databar-fill.bar-achieve-gray {
-      background: linear-gradient(90deg, #a6acb3 0%, #f3f4f6 100%);
-      border-right: 1px solid #94a3b8;
+    .btn {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 0.85rem;
     }
-
-    .databar-fill.bar-coll {
-      background: linear-gradient(90deg, #95a5b2 0%, #f1f5f9 100%);
-      border-right: 1px solid #8a9ba8;
+    .btn:hover { background: #1d4ed8; }
+    .status-bar {
+      padding: 8px 20px;
+      background: #e2e8f0;
+      font-size: 0.85rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
     }
-
-    .databar-fill.bar-coll-blue {
-      background: linear-gradient(90deg, #94c0e8 0%, #eef6fd 100%);
-      border-right: 1px solid #7aaee0;
+    .status-bar.error { background: #fee2e2; color: #991b1b; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      padding: 16px 20px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
     }
-
-    .databar-text {
-      position: relative;
-      z-index: 2;
-      display: block;
+    .kpi-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px;
+    }
+    .kpi-label { font-size: 0.78rem; color: #64748b; text-transform: uppercase; }
+    .kpi-value { font-size: 1.2rem; font-weight: 700; margin-top: 4px; }
+    .table-wrap {
+      overflow-x: auto;
+      padding: 12px 20px 20px;
+    }
+    table {
       width: 100%;
-      text-align: right;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+      min-width: 960px;
+    }
+    th, td {
+      border: 1px solid #94a3b8;
       padding: 6px 8px;
+      text-align: right;
+      white-space: nowrap;
+    }
+    th {
+      background: var(--subhead-bg);
+      color: #fff;
+      text-align: center;
       font-weight: 600;
-      color: #0f172a;
     }
-
-    .subtotal-row .databar-cell,
-    .monthly-total-row .databar-cell,
-    .monthly-grand-total .databar-cell {
-      background-color: transparent !important;
+    td.text-left { text-align: left; }
+    tr.subtotal td { background: var(--peach); font-weight: 700; }
+    tr.monthly-sub td { background: var(--blue-gray); font-weight: 700; }
+    tr.grand-total td { background: var(--blue-dark); font-weight: 800; }
+    .bar-cell {
+      position: relative;
+      min-width: 72px;
     }
-
-    .subtotal-row .databar-fill,
-    .monthly-total-row .databar-fill,
-    .monthly-grand-total .databar-fill {
-      opacity: 0.72;
+    .bar-fill {
+      position: absolute;
+      left: 0;
+      top: 2px;
+      bottom: 2px;
+      background: rgba(59, 130, 246, 0.25);
+      z-index: 0;
     }
-
-    /* Drag and drop active state */
-    .dropzone-active {
-      border-color: #2563eb !important;
-      background-color: #eff6ff !important;
+    .bar-text {
+      position: relative;
+      z-index: 1;
     }
-
-    /* Print Styling */
     @media print {
-      body {
-        background: #ffffff !important;
-        padding: 0 !important;
-      }
-      .no-print {
-        display: none !important;
-      }
-      .print-container {
-        box-shadow: none !important;
-        border: none !important;
-        padding: 0 !important;
-        margin: 0 !important;
-        max-width: 100% !important;
-      }
-      .table-wrapper {
-        overflow: visible !important;
-      }
-      .report-table th,
-      .report-table td {
-        font-size: 9px !important;
-        padding: 3px 4px !important;
-      }
-      .databar-text {
-        padding: 3px 4px !important;
-      }
-      * {
-        -webkit-print-color-adjust: exact !important;
-        print-color-adjust: exact !important;
-      }
-      @page {
-        size: landscape;
-        margin: 8mm;
-      }
+      body { padding: 0; background: #fff; }
+      .controls, .status-bar { display: none !important; }
+      .container { box-shadow: none; }
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
-
-  <!-- Corporate Dark-Slate Header -->
-  <header class="bg-[#2f3b49] text-white shadow-lg border-b-4 border-[#64748b]">
-    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-      <div>
-        <div class="flex items-center gap-2 text-xs uppercase tracking-widest text-slate-300 font-semibold mb-1">
-          <span class="inline-block w-2 h-2 rounded-full bg-emerald-400"></span>
-          Executive Live Digital Report
-        </div>
-        <h1 class="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight leading-tight">
-          WEAP Sales &amp; Collections: Target-Achievement Analysis – Dec 2026
-        </h1>
-      </div>
-      <div class="flex flex-wrap items-center gap-2 no-print">
-        <button id="btnPrint" onclick="window.print()"
-          class="inline-flex items-center gap-2 bg-slate-700 hover:bg-slate-600 text-white text-sm font-semibold px-4 py-2 rounded-lg transition shadow-sm border border-slate-500">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6v-8z"/>
-          </svg>
-          Print / Save PDF
-        </button>
-        <button id="btnReset"
-          class="inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 text-white text-sm font-semibold px-4 py-2 rounded-lg transition border border-white/20">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
-          </svg>
-          Reset to Sample Data
-        </button>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <h1 id="reportTitle">WEAP Sales &amp; Collections: Target-Achievement Analysis</h1>
+      <div class="controls">
+        <input type="text" id="searchInput" placeholder="Filter network or category..." />
+        <button class="btn" onclick="window.print()">Print / Save PDF</button>
       </div>
     </div>
-  </header>
 
-  <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5 space-y-5 print-container">
-
-    <!-- Status Toast / Notification Banner -->
-    <div id="statusBanner" class="hidden no-print rounded-lg px-4 py-3 text-sm font-medium border flex items-center justify-between gap-3 shadow-sm">
-      <div class="flex items-center gap-2">
-        <span id="statusIcon"></span>
-        <span id="statusText"></span>
-      </div>
-      <button onclick="hideStatus()" class="text-current opacity-70 hover:opacity-100 font-bold px-2">&times;</button>
+    <div class="status-bar" id="statusBar">
+      <span id="statusText">Loading report data...</span>
+      <span id="lastUpdated"></span>
     </div>
 
-    <!-- Upload & Filter Controls Bar -->
-    <section class="no-print bg-white rounded-xl shadow-sm border border-slate-200 p-4 space-y-4">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
-        <!-- Drag & Drop Excel Upload Area -->
-        <div class="lg:col-span-6">
-          <label id="dropZone" for="excelInput"
-            class="flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-3 border-2 border-dashed border-slate-300 rounded-xl px-4 py-3 cursor-pointer hover:border-[#2f3b49] hover:bg-slate-50 transition">
-            <div class="w-10 h-10 rounded-lg bg-[#2f3b49]/10 text-[#2f3b49] flex items-center justify-center shrink-0">
-              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
-              </svg>
-            </div>
-            <div class="text-center sm:text-left">
-              <p class="text-sm font-semibold text-slate-800">
-                Upload Excel (.xlsx / .xls) <span class="text-blue-700 underline ml-1">Browse File</span>
-              </p>
-              <p class="text-xs text-slate-500">
-                Reads sheet <strong class="text-slate-700">"WEAP WEB"</strong> from <em>Target Achivement - Analysis Report.xlsx</em>
-              </p>
-            </div>
-            <input id="excelInput" type="file" accept=".xlsx,.xls" class="hidden" />
-          </label>
-        </div>
+    <div class="kpi-grid" id="kpiGrid"></div>
 
-        <!-- Network Filter Dropdown -->
-        <div class="lg:col-span-3">
-          <label for="networkFilter" class="block text-xs font-semibold text-slate-600 uppercase tracking-wide mb-1">
-            Filter Network Name
-          </label>
-          <select id="networkFilter"
-            class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#2f3b49]">
-            <option value="ALL">All Networks</option>
-          </select>
-        </div>
-
-        <!-- Search Box -->
-        <div class="lg:col-span-3">
-          <label for="searchInput" class="block text-xs font-semibold text-slate-600 uppercase tracking-wide mb-1">
-            Search Category / Network
-          </label>
-          <div class="relative">
-            <input id="searchInput" type="text" placeholder="e.g. Fan, Led Light, CSD..."
-              class="w-full rounded-lg border border-slate-300 bg-slate-50 pl-9 pr-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#2f3b49]" />
-            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
-            </svg>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Summary KPI Cards -->
-    <section id="kpiSection" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3.5">
-      <!-- Total Target -->
-      <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 border-t-4 border-t-[#7ea0b7]">
-        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Target</p>
-        <p id="kpiTarget" class="mt-1 text-xl font-extrabold text-slate-900 tabular-nums">937,223,545</p>
-        <p class="mt-1 text-xs text-slate-500">Monthly Target</p>
-      </div>
-
-      <!-- Total Order Booked -->
-      <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 border-t-4 border-t-[#64748b]">
-        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Order Booked</p>
-        <p id="kpiOrder" class="mt-1 text-xl font-extrabold text-slate-900 tabular-nums">486,874,573</p>
-        <span id="kpiOrderPct" class="mt-1 inline-block text-xs font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700">52% of Target</span>
-      </div>
-
-      <!-- Total Achieve -->
-      <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 border-t-4 border-t-[#3b82f6]">
-        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Achieve</p>
-        <p id="kpiAchieve" class="mt-1 text-xl font-extrabold text-slate-900 tabular-nums">678,795,420</p>
-        <span id="kpiAchievePct" class="mt-1 inline-block text-xs font-bold px-2 py-0.5 rounded bg-blue-50 text-blue-700">72.43% of Target</span>
-      </div>
-
-      <!-- Undelivered -->
-      <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 border-t-4 border-t-[#f59e0b]">
-        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Undelivered</p>
-        <p id="kpiUndelivered" class="mt-1 text-xl font-extrabold text-slate-900 tabular-nums">239,828,613</p>
-        <p class="mt-1 text-xs text-slate-500">Pending Delivery</p>
-      </div>
-
-      <!-- Collection -->
-      <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 border-t-4 border-t-[#10b981]">
-        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Collection</p>
-        <p id="kpiCollection" class="mt-1 text-xl font-extrabold text-slate-900 tabular-nums">255,671,070</p>
-        <span id="kpiCollPct" class="mt-1 inline-block text-xs font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700">38% of Del/Sales</span>
-      </div>
-
-      <!-- Total Balance -->
-      <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 border-t-4 border-t-[#2f3b49]">
-        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Balance</p>
-        <p id="kpiBalance" class="mt-1 text-xl font-extrabold text-slate-900 tabular-nums">1,560,377,555</p>
-        <p class="mt-1 text-xs text-slate-500">Net Closing Balance</p>
-      </div>
-    </section>
-
-    <!-- Interactive Report Table Container -->
-    <section class="bg-white rounded-xl shadow-md border border-slate-300 overflow-hidden">
-      <!-- Table Title Bar (matches corporate sheet style) -->
-      <div class="bg-[#2f3b49] text-white px-4 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 border-b border-slate-400">
-        <h2 class="text-sm sm:text-base font-bold tracking-wide">
-          WEAP Sales &amp; Collections: Target-Achievement Analysis – Dec 2026
-        </h2>
-        <span id="dataSourceLabel" class="text-xs text-slate-300 font-medium">
-          Source: Pre-loaded Dec 2026 Report
-        </span>
-      </div>
-
-      <!-- Responsive Scroll Wrapper -->
-      <div class="table-wrapper overflow-x-auto">
-        <table class="report-table" id="reportTable">
-          <thead>
-            <tr>
-              <th style="min-width: 190px;">Network Name</th>
-              <th style="min-width: 155px;">Product Category</th>
-              <th class="col-target" style="min-width: 105px;">Target</th>
-              <th style="min-width: 110px;">Total Order<br>Booked</th>
-              <th style="min-width: 82px;">Order%<br>of Target</th>
-              <th class="col-achieve" style="min-width: 112px;">Achieve (Total<br>Del/Sales)</th>
-              <th class="col-achieve-pct" style="min-width: 96px;">Achieve%<br>(Del/Sales% of<br>Target)</th>
-              <th style="min-width: 105px;">Undelivered</th>
-              <th class="col-collection" style="min-width: 105px;">Collection</th>
-              <th class="col-coll-pct" style="min-width: 90px;">Coll% of<br>Total<br>Del/Sales</th>
-              <th style="min-width: 115px;">Total Balance</th>
-            </tr>
-          </thead>
-          <tbody id="reportTableBody">
-            <!-- Rows injected via JavaScript -->
-          </tbody>
-        </table>
-      </div>
-
-      <!-- Footer Attribution -->
-      <div class="bg-slate-50 border-t border-slate-200 px-4 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between text-xs text-slate-600 gap-1">
-        <span>Showing <strong id="rowCountDisplay">0</strong> rows • Negative values formatted in parentheses e.g. (55,971,626)</span>
-        <span class="font-bold text-slate-800 tracking-tight">Prepared by :- Anik Saha (43451)</span>
-      </div>
-    </section>
-
-  </main>
+    <div class="table-wrap">
+      <table id="reportTable">
+        <thead id="tableHead"></thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+  </div>
 
   <script>
-    /**
-     * Exact Dec 2026 Pre-loaded Dataset from WEAP Report
-     */
-    const SAMPLE_DATA = [
-      // Walton EAP Distributor
-      { network: "Walton EAP Distributor", category: "Electrical Accessories", target: 288200000, order: 60700021, orderPct: 21, achieve: 118387964, achievePct: 41, undelivered: 3210114, collection: 63854895, collPct: 54, balance: 312705102, type: "normal", tint: false },
-      { network: "Walton EAP Distributor", category: "Led Light", target: 164500000, order: 60625789, orderPct: 37, achieve: 104879222, achievePct: 64, undelivered: 1467624, collection: 37197246, collPct: 35, balance: 262169313, type: "normal", tint: false },
-      { network: "Walton EAP Distributor", category: "Fan", target: 135422, order: 135422, orderPct: 100, achieve: 178172, achievePct: 132, undelivered: null, collection: 135184, collPct: 76, balance: 9774795, type: "normal", tint: false },
-      { network: "Walton EAP Distributor", category: "Total EAP", target: 452835422, order: 121461232, orderPct: 27, achieve: 223445358, achievePct: 49.34, undelivered: 4677738, collection: 101187325, collPct: 45, balance: 584649210, type: "subtotal", tint: false },
+    // Exact filename in the same folder as index.html on GitHub
+    const EXCEL_FILE = "Target Achivement - Analysis Report.xlsx";
+    const SHEET_NAME = "WEAP WEB";
 
-      // SAFE EAP DEALER
-      { network: "SAFE EAP DEALER", category: "Electrical Accessories", target: 79600000, order: 57084772, orderPct: 72, achieve: 56233976, achievePct: 71, undelivered: 5744640, collection: 23759900, collPct: 42, balance: 124139302, type: "normal", tint: true },
-      { network: "SAFE EAP DEALER", category: "Led Light", target: 55000000, order: 46781678, orderPct: 85, achieve: 47416500, achievePct: 86, undelivered: 3212825, collection: 17377880, collPct: 37, balance: -93296062, type: "normal", tint: true },
-      { network: "SAFE EAP DEALER", category: "Fan", target: 159000000, order: 111266425, orderPct: 70, achieve: 222719520, achievePct: 140, undelivered: 157882969, collection: 62216469, collPct: 28, balance: -86814866, type: "normal", tint: true },
-      { network: "SAFE EAP DEALER", category: "Total SEAP", target: 293600000, order: 215132875, orderPct: 73, achieve: 326369996, achievePct: 111.16, undelivered: 166840434, collection: 103354249, collPct: 32, balance: -55971626, type: "subtotal", tint: true },
+    let rawRows = [];
 
-      // WEAP B2B SALES
-      { network: "WEAP B2B SALES", category: "Electrical Accessories", target: 3395133, order: 1830728, orderPct: 54, achieve: 1827614, achievePct: 54, undelivered: 1272364, collection: 559147, collPct: 31, balance: 1187255, type: "normal", tint: false },
-      { network: "WEAP B2B SALES", category: "Led Light", target: 4951859, order: 2953209, orderPct: 60, achieve: 3029472, achievePct: 61, undelivered: 50716, collection: 3548926, collPct: 117, balance: 3709292, type: "normal", tint: false },
-      { network: "WEAP B2B SALES", category: "Fan", target: 4965209, order: 3027132, orderPct: 61, achieve: 3036031, achievePct: 61, undelivered: 1052609, collection: 3518283, collPct: 116, balance: 11051817, type: "normal", tint: false },
-      { network: "WEAP B2B SALES", category: "Total B2B", target: 13312201, order: 7811069, orderPct: 59, achieve: 7893117, achievePct: 59.29, undelivered: 2375689, collection: 7626356, collPct: 97, balance: 15948364, type: "subtotal", tint: false },
-
-      // Robust Dealer
-      { network: "Robust Dealer", category: "Electrical Accessories", target: 5700000, order: 4308536, orderPct: 76, achieve: 4229818, achievePct: 74, undelivered: 461422, collection: 4296316, collPct: 102, balance: -42598390, type: "normal", tint: true },
-      { network: "Robust Dealer", category: "Led Light", target: 4800000, order: 2826763, orderPct: 59, achieve: 2735288, achievePct: 57, undelivered: 271900, collection: 902915, collPct: 33, balance: 37901768, type: "normal", tint: true },
-      { network: "Robust Dealer", category: "Fan", target: 10805830, order: 931268, orderPct: 9, achieve: 8838304, achievePct: 82, undelivered: 1258496, collection: 1856680, collPct: 21, balance: 1461680, type: "normal", tint: true },
-      { network: "Robust Dealer", category: "Total RDN", target: 21305830, order: 8066567, orderPct: 38, achieve: 15803410, achievePct: 74.17, undelivered: 1991818, collection: 7055911, collPct: 45, balance: -3234941, type: "subtotal", tint: true },
-
-      // Single-row Networks
-      { network: "Global Business Development", category: "EAC+LED+FAN", target: 5000000, order: 4858, orderPct: 0, achieve: null, achievePct: 0, undelivered: 605717, collection: null, collPct: null, balance: 1198505, type: "normal", tint: false },
-      { network: "Walton Distributor", category: "EAC+LED+FAN", target: 72220690, order: 21626971, orderPct: 30, achieve: 25722791, achievePct: 36, undelivered: 6509687, collection: 21651873, collPct: 84, balance: -7477088, type: "normal", tint: true },
-      { network: "Walton Plaza", category: "EAC+LED+FAN", target: 42582569, order: 26319877, orderPct: 62, achieve: 33169931, achievePct: 78, undelivered: 9484627, collection: 1316659, collPct: 4, balance: 851701999, type: "normal", tint: false },
-      { network: "WALTON ELECTRIC SOLUTION", category: "Fan", target: null, order: null, orderPct: null, achieve: null, achievePct: null, undelivered: null, collection: null, collPct: null, balance: 5339050, type: "normal", tint: true },
-      { network: "Marcel Distributor", category: "Fan", target: 16502255, order: 11120627, orderPct: 67, achieve: 8749706, achievePct: 53, undelivered: 2437134, collection: 8932759, collPct: 102, balance: 53452701, type: "normal", tint: false },
-
-      // CSD Network
-      { network: "CSD Network", category: "Electrical Accessories", target: 1250000, order: 6765000, orderPct: 541, achieve: 2824428, achievePct: 226, undelivered: 10343829, collection: 200000, collPct: 7, balance: 12581746, type: "normal", tint: true },
-      { network: "CSD Network", category: "Led Light", target: 1250000, order: 1032016, orderPct: 83, achieve: 1030356, achievePct: 82, undelivered: 2475, collection: 494950, collPct: 48, balance: 10645978, type: "normal", tint: true },
-      { network: "CSD Network", category: "Fan", target: 17500000, order: 64674741, orderPct: 370, achieve: 31086326, achievePct: 178, undelivered: 33969390, collection: 3548058, collPct: 11, balance: 64590920, type: "normal", tint: true },
-
-      // Others Network
-      { network: "Others Network", category: "Electrical Accessories", target: 482725, order: 482725, orderPct: 100, achieve: 329700, achievePct: 68, undelivered: 266507, collection: 33596, collPct: 10, balance: 26409138, type: "normal", tint: false },
-      { network: "Others Network", category: "Led Light", target: 888198, order: 888198, orderPct: 100, achieve: 829311, achievePct: 93, undelivered: 136125, collection: 263557, collPct: 32, balance: 472935, type: "normal", tint: false },
-      { network: "Others Network", category: "Fan", target: 1487817, order: 1487817, orderPct: 100, achieve: 1540990, achievePct: 104, undelivered: 187444, collection: 5777, collPct: 0, balance: 240341, type: "normal", tint: false },
-
-      // Monthly Total Section
-      { network: "Monthly Total", category: "Electrical Accessories", target: 378145133, order: 131316983, orderPct: 35, achieve: 183907172, achievePct: 49, undelivered: 21623037, collection: 92703854, collPct: 50, balance: 434181605, type: "monthly", tint: true },
-      { network: "Monthly Total", category: "Led Light", target: 230501859, order: 115471874, orderPct: 50, achieve: 160107892, achievePct: 69, undelivered: 5380588, collection: 59785474, collPct: 37, balance: 221676096, type: "monthly", tint: true },
-      { network: "Monthly Total", category: "EAC & LED", target: 608646992, order: 246788857, orderPct: 41, achieve: 344015064, achievePct: 56.52, undelivered: 27003625, collection: 152489328, collPct: 44, balance: 655857701, type: "monthly-highlight", tint: true },
-      { network: "Monthly Total", category: "Fan & Motor", target: 328576553, order: 240085716, orderPct: 73, achieve: 334780356, achievePct: 102, undelivered: 212824987, collection: 80213210, collPct: 24, balance: 59096438, type: "monthly", tint: true },
-      { network: "Monthly Total", category: "Total", target: 937223545, order: 486874573, orderPct: 52, achieve: 678795420, achievePct: 72.43, undelivered: 239828613, collection: 255671070, collPct: 38, balance: 1560377555, type: "monthly-grand", tint: true }
-    ];
-
-    let currentData = [...SAMPLE_DATA];
-
-    /**
-     * Formatting Helpers
-     */
-    function formatNum(val) {
-      if (val === null || val === undefined || val === "" || isNaN(val)) return "-";
-      const num = Math.round(Number(val));
-      if (num === 0) return "-";
-      if (num < 0) return `(${Math.abs(num).toLocaleString("en-US")})`;
-      return num.toLocaleString("en-US");
-    }
-
-    function formatPct(val, forceDecimal = false) {
-      if (val === null || val === undefined || val === "" || isNaN(val)) return "";
-      const num = Number(val);
-      if (forceDecimal || (num % 1 !== 0)) {
-        return `${num.toFixed(2)}%`;
+    function fmtNum(val) {
+      if (val === null || val === undefined || val === "") return "";
+      if (typeof val === "string") {
+        const cleaned = val.replace(/,/g, "").trim();
+        if (cleaned === "-" || cleaned === "") return val;
+        if (!isNaN(cleaned)) return fmtNum(Number(cleaned));
+        return val;
       }
-      return `${Math.round(num)}%`;
-    }
-
-    function parseExcelNumber(raw) {
-      if (raw === null || raw === undefined) return null;
-      if (typeof raw === "number") return raw;
-      const str = String(raw).trim();
-      if (!str || str === "-" || str === "—") return null;
-      let isNeg = false;
-      let cleaned = str;
-      if (cleaned.startsWith("(") && cleaned.endsWith(")")) {
-        isNeg = true;
-        cleaned = cleaned.slice(1, -1);
+      if (typeof val === "number") {
+        if (val < 0) return `(${Math.abs(Math.round(val)).toLocaleString("en-US")})`;
+        return Math.round(val).toLocaleString("en-US");
       }
-      cleaned = cleaned.replace(/[%,$,\s]/g, "");
-      const parsed = parseFloat(cleaned);
-      if (isNaN(parsed)) return null;
-      return isNeg ? -parsed : parsed;
+      return val;
     }
 
-    function parseExcelPct(raw) {
-      if (raw === null || raw === undefined) return null;
-      if (typeof raw === "number") {
-        // SheetJS often reads Excel % formatted cells as decimals (e.g. 0.4934)
-        return raw <= 10 && raw >= -10 ? Number((raw * 100).toFixed(2)) : Number(raw.toFixed(2));
+    function fmtPct(val) {
+      if (val === null || val === undefined || val === "") return "";
+      if (typeof val === "number") {
+        const pct = val <= 2 && val >= -2 ? val * 100 : val;
+        return `${Math.round(pct)}%`;
       }
-      const str = String(raw).trim();
-      if (!str || str === "-") return null;
-      const cleaned = str.replace(/[%,\s]/g, "");
-      const parsed = parseFloat(cleaned);
-      return isNaN(parsed) ? null : Number(parsed.toFixed(2));
+      return String(val);
     }
 
-    /**
-     * Status Banner Helpers
-     */
-    function showStatus(msg, type = "success") {
-      const banner = document.getElementById("statusBanner");
-      const text = document.getElementById("statusText");
-      const icon = document.getElementById("statusIcon");
-      banner.className = "no-print rounded-lg px-4 py-3 text-sm font-medium border flex items-center justify-between gap-3 shadow-sm";
-      if (type === "success") {
-        banner.classList.add("bg-emerald-50", "border-emerald-300", "text-emerald-800");
-        icon.innerHTML = "✅";
-      } else if (type === "warning") {
-        banner.classList.add("bg-amber-50", "border-amber-300", "text-amber-900");
-        icon.innerHTML = "⚠️";
-      } else {
-        banner.classList.add("bg-rose-50", "border-rose-300", "text-rose-800");
-        icon.innerHTML = "❌";
+    function pctWidth(val) {
+      if (typeof val === "number") {
+        const pct = val <= 2 && val >= -2 ? val * 100 : val;
+        return Math.max(0, Math.min(100, pct));
       }
-      text.textContent = msg;
-      banner.classList.remove("hidden");
+      const parsed = parseFloat(String(val).replace("%", ""));
+      return isNaN(parsed) ? 0 : Math.max(0, Math.min(100, parsed));
     }
 
-    function hideStatus() {
-      document.getElementById("statusBanner").classList.add("hidden");
-    }
-
-    /**
-     * Update KPI Summary Cards
-     */
-    function updateKPIs(data) {
-      // Prefer the explicit Monthly Total -> Total row if present
-      let grand = data.find(r => r.type === "monthly-grand" || (r.network.toLowerCase().includes("monthly total") && r.category.toLowerCase() === "total"));
-
-      if (!grand) {
-        // Fallback: dynamically sum non-subtotal rows
-        const baseRows = data.filter(r => r.type === "normal");
-        const sum = (key) => baseRows.reduce((acc, r) => acc + (Number(r[key]) || 0), 0);
-        const target = sum("target");
-        const order = sum("order");
-        const achieve = sum("achieve");
-        const undelivered = sum("undelivered");
-        const collection = sum("collection");
-        const balance = sum("balance");
-        grand = {
-          target,
-          order,
-          orderPct: target ? Math.round((order / target) * 100) : 0,
-          achieve,
-          achievePct: target ? Number(((achieve / target) * 100).toFixed(2)) : 0,
-          undelivered,
-          collection,
-          collPct: achieve ? Math.round((collection / achieve) * 100) : 0,
-          balance
-        };
-      }
-
-      document.getElementById("kpiTarget").textContent = formatNum(grand.target);
-      document.getElementById("kpiOrder").textContent = formatNum(grand.order);
-      document.getElementById("kpiOrderPct").textContent = `${grand.orderPct !== null ? Math.round(grand.orderPct) : 0}% of Target`;
-      document.getElementById("kpiAchieve").textContent = formatNum(grand.achieve);
-      document.getElementById("kpiAchievePct").textContent = `${grand.achievePct !== null ? Number(grand.achievePct).toFixed(2) : "0.00"}% of Target`;
-      document.getElementById("kpiUndelivered").textContent = formatNum(grand.undelivered);
-      document.getElementById("kpiCollection").textContent = formatNum(grand.collection);
-      document.getElementById("kpiCollPct").textContent = `${grand.collPct !== null ? Math.round(grand.collPct) : 0}% of Del/Sales`;
-      document.getElementById("kpiBalance").textContent = formatNum(grand.balance);
-    }
-
-    /**
-     * Populate Network Filter Dropdown
-     */
-    function populateNetworkFilter(data) {
-      const select = document.getElementById("networkFilter");
-      const currentVal = select.value;
-      const networks = [...new Set(data.map(r => r.network).filter(Boolean))];
-      select.innerHTML = `<option value="ALL">All Networks</option>`;
-      networks.forEach(net => {
-        const opt = document.createElement("option");
-        opt.value = net;
-        opt.textContent = net;
-        select.appendChild(opt);
-      });
-      if (networks.includes(currentVal)) select.value = currentVal;
-    }
-
-    /**
-     * Render Data-Bar Cell HTML
-     */
-    function renderDataBarCell(pctVal, barClass, isDecimal = false) {
-      if (pctVal === null || pctVal === undefined || isNaN(pctVal)) {
-        return `<td class="databar-cell"><span class="databar-text text-slate-400"></span></td>`;
-      }
-      const clamped = Math.max(0, Math.min(100, Number(pctVal)));
-      const label = formatPct(pctVal, isDecimal);
-      return `
-        <td class="databar-cell">
-          <div class="databar-fill ${barClass}" style="width: ${clamped}%;"></div>
-          <span class="databar-text">${label}</span>
-        </td>
-      `;
-    }
-
-    /**
-     * Render Executive Report Table with Rowspan Grouping
-     */
-    function renderTable() {
-      const tbody = document.getElementById("reportTableBody");
-      const selectedNet = document.getElementById("networkFilter").value;
-      const query = document.getElementById("searchInput").value.trim().toLowerCase();
-
-      const filtered = currentData.filter(row => {
-        const matchNet = selectedNet === "ALL" || row.network === selectedNet;
-        const matchSearch = !query ||
-          row.network.toLowerCase().includes(query) ||
-          row.category.toLowerCase().includes(query);
-        return matchNet && matchSearch;
-      });
-
-      document.getElementById("rowCountDisplay").textContent = filtered.length;
-
-      if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="11" class="text-center py-8 text-slate-500">No matching records found. Try clearing your filter or search.</td></tr>`;
+    function renderKPIs(rows) {
+      const kpiGrid = document.getElementById("kpiGrid");
+      const totalRow = [...rows].reverse().find(r =>
+        String(r[0] || "").toLowerCase().includes("total") ||
+        String(r[1] || "").toLowerCase().trim() === "total"
+      );
+      if (!totalRow) {
+        kpiGrid.innerHTML = "";
         return;
       }
+      const cards = [
+        { label: "Total Target", value: fmtNum(totalRow[2]) },
+        { label: "Total Order Booked", value: fmtNum(totalRow[3]) },
+        { label: "Order %", value: fmtPct(totalRow[4]) },
+        { label: "Achievement (Del/Sales)", value: fmtNum(totalRow[5]) },
+        { label: "Achieve %", value: fmtPct(totalRow[6]) },
+        { label: "Collection", value: fmtNum(totalRow[8]) },
+        { label: "Total Balance", value: fmtNum(totalRow[10]) }
+      ];
+      kpiGrid.innerHTML = cards.map(c => `
+        <div class="kpi-card">
+          <div class="kpi-label">${c.label}</div>
+          <div class="kpi-value">${c.value || "—"}</div>
+        </div>
+      `).join("");
+    }
 
-      // Compute rowspan counts for consecutive identical networks
-      const spans = new Array(filtered.length).fill(0);
-      let i = 0;
-      while (i < filtered.length) {
-        let j = i + 1;
-        while (j < filtered.length && filtered[j].network === filtered[i].network) {
-          j++;
-        }
-        spans[i] = j - i;
-        i = j;
+    function renderTable(rows, filterText = "") {
+      const thead = document.getElementById("tableHead");
+      const tbody = document.getElementById("tableBody");
+      const q = filterText.trim().toLowerCase();
+
+      if (!rows.length) return;
+
+      // Detect header row (first row containing "Network" or "Product")
+      let headerIdx = rows.findIndex(r =>
+        r.some(cell => String(cell || "").toLowerCase().includes("network"))
+      );
+      if (headerIdx === -1) headerIdx = 0;
+
+      // Update title if there is a title row above the header
+      if (headerIdx > 0 && rows[0][0]) {
+        document.getElementById("reportTitle").textContent = rows[0][0];
       }
 
-      const html = filtered.map((row, idx) => {
-        let trClass = row.tint ? "network-tint" : "network-white";
-        if (row.type === "subtotal") trClass = "subtotal-row";
-        else if (row.type === "monthly") trClass = "monthly-total-row";
-        else if (row.type === "monthly-highlight") trClass = "monthly-total-row highlight";
-        else if (row.type === "monthly-grand") trClass = "monthly-grand-total";
+      const headers = rows[headerIdx];
+      thead.innerHTML = `<tr>${headers.map(h => `<th>${h || ""}</th>`).join("")}</tr>`;
 
-        let netCell = "";
-        if (spans[idx] > 0) {
-          const isMonthly = row.network === "Monthly Total";
-          const netBg = isMonthly ? "bg-[#b4c6e7]" : (row.tint ? "bg-[#dce6f2]" : "bg-white");
-          netCell = `<td rowspan="${spans[idx]}" class="font-bold text-center align-middle text-slate-900 ${netBg} border-r border-slate-400" style="white-space: normal; font-size: 13px;">${row.network}</td>`;
-        }
+      const dataRows = rows.slice(headerIdx + 1).filter(r =>
+        r.some(cell => cell !== null && cell !== undefined && String(cell).trim() !== "")
+      );
 
-        const isDecimalAchieve = row.type === "subtotal" || row.type === "monthly-highlight" || row.type === "monthly-grand";
-        const orderBarClass = "bar-order";
-        const achieveBarClass = (row.type === "monthly" || row.type === "monthly-grand") ? "bar-achieve-gray" : "bar-achieve";
-        const collBarClass = (row.network === "CSD Network" || row.network === "Robust Dealer") ? "bar-coll-blue" : "bar-coll";
+      let lastNetwork = "";
+      tbody.innerHTML = dataRows.map(r => {
+        const net = r[0] ? String(r[0]).trim() : lastNetwork;
+        if (r[0]) lastNetwork = String(r[0]).trim();
 
-        const balanceClass = (row.balance !== null && row.balance < 0) ? "text-slate-900" : "text-slate-900";
+        const rowText = (net + " " + r.join(" ")).toLowerCase();
+        if (q && !rowText.includes(q)) return "";
 
-        return `
-          <tr class="${trClass}">
-            ${netCell}
-            <td class="text-left ${row.type === 'subtotal' ? 'text-right pr-3 font-bold' : ''}">${row.category}</td>
-            <td class="text-right">${formatNum(row.target)}</td>
-            <td class="text-right">${formatNum(row.order)}</td>
-            ${renderDataBarCell(row.orderPct, orderBarClass, false)}
-            <td class="text-right">${formatNum(row.achieve)}</td>
-            ${renderDataBarCell(row.achievePct, achieveBarClass, isDecimalAchieve)}
-            <td class="text-right">${formatNum(row.undelivered)}</td>
-            <td class="text-right">${formatNum(row.collection)}</td>
-            ${renderDataBarCell(row.collPct, collBarClass, false)}
-            <td class="text-right ${balanceClass}">${formatNum(row.balance)}</td>
-          </tr>
-        `;
+        const cat = String(r[1] || "").toLowerCase();
+        let rowClass = "";
+        if (net.toLowerCase().includes("monthly total") && cat === "total") rowClass = "grand-total";
+        else if (net.toLowerCase().includes("monthly total")) rowClass = "monthly-sub";
+        else if (cat.startsWith("total ")) rowClass = "subtotal";
+
+        const cells = headers.map((h, i) => {
+          const val = r[i];
+          const hLow = String(h || "").toLowerCase();
+          if (i <= 1) {
+            return `<td class="text-left">${val ?? ""}</td>`;
+          }
+          if (hLow.includes("%")) {
+            const w = pctWidth(val);
+            return `
+              <td class="bar-cell">
+                <div class="bar-fill" style="width:${w}%"></div>
+                <span class="bar-text">${fmtPct(val)}</span>
+              </td>
+            `;
+          }
+          return `<td>${fmtNum(val)}</td>`;
+        });
+        return `<tr class="${rowClass}">${cells.join("")}</tr>`;
       }).join("");
 
-      tbody.innerHTML = html;
+      renderKPIs(dataRows);
     }
 
-    /**
-     * Parse Uploaded Excel Workbook (targeting "WEAP WEB" sheet)
-     */
-    function handleExcelFile(file) {
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function (e) {
-        try {
-          const data = new Uint8Array(e.target.result);
-          const workbook = XLSX.read(data, { type: "array" });
+    async function loadExcelReport() {
+      const statusBar = document.getElementById("statusBar");
+      const statusText = document.getElementById("statusText");
+      try {
+        // Cache-busting query (?t=...) ensures viewers always get the newest uploaded Excel file
+        const url = `${encodeURI(EXCEL_FILE)}?t=${Date.now()}`;
+        const res = await fetch(url, { cache: "no-store" });
+        if (!res.ok) throw new Error(`Could not load "${EXCEL_FILE}" (HTTP ${res.status}).`);
 
-          const targetSheetName = "WEAP WEB";
-          let sheetNameToUse = workbook.SheetNames.find(s => s.trim().toUpperCase() === targetSheetName);
+        const arrayBuffer = await res.arrayBuffer();
+        const workbook = XLSX.read(arrayBuffer, { type: "array" });
 
-          if (!sheetNameToUse) {
-            // Fallback notice if "WEAP WEB" sheet isn't found
-            sheetNameToUse = workbook.SheetNames[0];
-            showStatus(`Sheet "WEAP WEB" was not found in "${file.name}". Loaded first available sheet "${sheetNameToUse}" instead.`, "warning");
-          } else {
-            showStatus(`Successfully loaded sheet "${sheetNameToUse}" from "${file.name}".`, "success");
-          }
-
-          const worksheet = workbook.Sheets[sheetNameToUse];
-          const rows = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: "" });
-
-          // Dynamically locate the header row containing "Network" and "Category"
-          let headerIdx = -1;
-          for (let r = 0; r < Math.min(20, rows.length); r++) {
-            const joined = rows[r].map(c => String(c).toLowerCase()).join(" ");
-            if (joined.includes("network") && (joined.includes("category") || joined.includes("target"))) {
-              headerIdx = r;
-              break;
-            }
-          }
-
-          if (headerIdx === -1) {
-            showStatus("Could not automatically detect report headers in the uploaded sheet. Keeping previous data.", "error");
-            return;
-          }
-
-          const parsedRows = [];
-          let lastNetwork = "";
-          let tintToggle = false;
-          let prevNetworkForTint = "";
-
-          for (let r = headerIdx + 1; r < rows.length; r++) {
-            const rawRow = rows[r];
-            // Clean empty leading columns to match expected 11 columns
-            const nonEmptyCells = rawRow.map(c => String(c).trim()).filter(Boolean);
-            if (nonEmptyCells.length === 0) continue;
-
-            // Skip attribution/footer lines
-            if (nonEmptyCells.join(" ").toLowerCase().includes("prepared by")) continue;
-
-            // Map columns based on header row positions
-            const hRow = rows[headerIdx].map(c => String(c).toLowerCase());
-            const netCol = hRow.findIndex(h => h.includes("network"));
-            const catCol = hRow.findIndex(h => h.includes("category"));
-            const tCol = hRow.findIndex(h => h === "target" || (h.includes("target") && !h.includes("%")));
-            const ordCol = hRow.findIndex(h => h.includes("order") && !h.includes("%"));
-            const ordPctCol = hRow.findIndex(h => h.includes("order%"));
-            const achCol = hRow.findIndex(h => h.includes("achieve") && !h.includes("%"));
-            const achPctCol = hRow.findIndex(h => h.includes("achieve%"));
-            const undCol = hRow.findIndex(h => h.includes("undelivered"));
-            const colCol = hRow.findIndex(h => h.includes("collection") && !h.includes("%"));
-            const colPctCol = hRow.findIndex(h => h.includes("coll%"));
-            const balCol = hRow.findIndex(h => h.includes("balance"));
-
-            const getVal = (idx, fallback) => (idx >= 0 ? rawRow[idx] : rawRow[fallback]);
-
-            let netName = String(getVal(netCol, 0) || "").trim();
-            const catName = String(getVal(catCol, 1) || "").trim();
-
-            if (netName) {
-              lastNetwork = netName;
-              if (netName !== prevNetworkForTint) {
-                tintToggle = !tintToggle;
-                prevNetworkForTint = netName;
-              }
-            } else {
-              netName = lastNetwork;
-            }
-
-            if (!catName) continue;
-
-            let rowType = "normal";
-            const catLower = catName.toLowerCase();
-            const netLower = netName.toLowerCase();
-            if (netLower.includes("monthly total")) {
-              if (catLower === "total") rowType = "monthly-grand";
-              else if (catLower.includes("eac & led")) rowType = "monthly-highlight";
-              else rowType = "monthly";
-            } else if (catLower.startsWith("total ")) {
-              rowType = "subtotal";
-            }
-
-            parsedRows.push({
-              network: netName,
-              category: catName,
-              target: parseExcelNumber(getVal(tCol, 2)),
-              order: parseExcelNumber(getVal(ordCol, 3)),
-              orderPct: parseExcelPct(getVal(ordPctCol, 4)),
-              achieve: parseExcelNumber(getVal(achCol, 5)),
-              achievePct: parseExcelPct(getVal(achPctCol, 6)),
-              undelivered: parseExcelNumber(getVal(undCol, 7)),
-              collection: parseExcelNumber(getVal(colCol, 8)),
-              collPct: parseExcelPct(getVal(colPctCol, 9)),
-              balance: parseExcelNumber(getVal(balCol, 10)),
-              type: rowType,
-              tint: tintToggle
-            });
-          }
-
-          if (parsedRows.length > 0) {
-            currentData = parsedRows;
-            document.getElementById("dataSourceLabel").textContent = `Source: ${file.name} (${sheetNameToUse})`;
-            populateNetworkFilter(currentData);
-            updateKPIs(currentData);
-            renderTable();
-          } else {
-            showStatus("No valid data rows were found below the headers.", "warning");
-          }
-        } catch (err) {
-          console.error(err);
-          showStatus("Error reading Excel file. Please ensure it is a valid .xlsx or .xls file.", "error");
+        if (!workbook.SheetNames.includes(SHEET_NAME)) {
+          throw new Error(`Sheet "${SHEET_NAME}" not found. Available sheets: ${workbook.SheetNames.join(", ")}`);
         }
-      };
-      reader.readAsArrayBuffer(file);
+
+        const sheet = workbook.Sheets[SHEET_NAME];
+        rawRows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
+
+        statusBar.classList.remove("error");
+        statusText.textContent = `Loaded live from "${EXCEL_FILE}" → Sheet: "${SHEET_NAME}"`;
+        document.getElementById("lastUpdated").textContent = `Refreshed: ${new Date().toLocaleString()}`;
+
+        renderTable(rawRows);
+      } catch (err) {
+        statusBar.classList.add("error");
+        statusText.textContent = `Error: ${err.message}`;
+      }
     }
 
-    /**
-     * Event Listeners
-     */
-    document.getElementById("excelInput").addEventListener("change", (e) => {
-      if (e.target.files.length > 0) handleExcelFile(e.target.files[0]);
+    document.getElementById("searchInput").addEventListener("input", (e) => {
+      renderTable(rawRows, e.target.value);
     });
 
-    const dropZone = document.getElementById("dropZone");
-    ["dragenter", "dragover"].forEach(evt => {
-      dropZone.addEventListener(evt, (e) => {
-        e.preventDefault();
-        dropZone.classList.add("dropzone-active");
-      });
-    });
-    ["dragleave", "drop"].forEach(evt => {
-      dropZone.addEventListener(evt, (e) => {
-        e.preventDefault();
-        dropZone.classList.remove("dropzone-active");
-      });
-    });
-    dropZone.addEventListener("drop", (e) => {
-      const files = e.dataTransfer.files;
-      if (files && files.length > 0) handleExcelFile(files[0]);
-    });
-
-    document.getElementById("networkFilter").addEventListener("change", renderTable);
-    document.getElementById("searchInput").addEventListener("input", renderTable);
-
-    document.getElementById("btnReset").addEventListener("click", () => {
-      currentData = [...SAMPLE_DATA];
-      document.getElementById("excelInput").value = "";
-      document.getElementById("networkFilter").value = "ALL";
-      document.getElementById("searchInput").value = "";
-      document.getElementById("dataSourceLabel").textContent = "Source: Pre-loaded Dec 2026 Report";
-      populateNetworkFilter(currentData);
-      updateKPIs(currentData);
-      renderTable();
-      showStatus("Reset to the pre-loaded Dec 2026 WEAP report sample data.", "success");
-    });
-
-    // Initial Render
-    populateNetworkFilter(currentData);
-    updateKPIs(currentData);
-    renderTable();
+    loadExcelReport();
   </script>
 </body>
 </html>
