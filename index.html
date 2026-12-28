@@ -72,7 +72,7 @@
       width: 100%;
       border-collapse: collapse;
       font-size: 0.82rem;
-      min-width: 980px;
+      min-width: 960px;
     }
     th, td {
       border: 1px solid #94a3b8;
@@ -126,7 +126,7 @@
     </div>
 
     <div class="status-bar" id="statusBar">
-      <span id="statusText">Loading WEAP WEB!A1:K40...</span>
+      <span id="statusText">Loading WEAP WEB!A1:K34...</span>
       <span id="lastUpdated"></span>
     </div>
 
@@ -139,19 +139,12 @@
   </div>
 
   <script>
-    // Replace the file in GitHub with the same name to update all viewers
-    const EXCEL_FILE = "Target Achivement - Analysis Report.xlsx";
+    // Exact backend filename in the same GitHub folder; re-uploading with the same name replaces data
+    const EXCEL_FILE = "Target Achivement - Analysis Report_3.xlsx";
     const SHEET_NAME = "WEAP WEB";
-    const RANGE = { r1: 0, c1: 1, r2: 40, c2: 12 }; // 0-indexed: A1:K40
+    const RANGE = { r1: 0, c1: 0, r2: 33, c2: 10 }; // 0-indexed: A1:K34
 
     let sheetContext = null;
-
-    function isPercentFormat(cell) {
-      if (!cell) return false;
-      if (cell.z && String(cell.z).includes("%")) return true;
-      const addr = XLSX.utils.encode_cell({ r: RANGE.r1 + 1, c: 0 });
-      return false;
-    }
 
     function formatCellValue(cell, isPctCol) {
       if (!cell || cell.v === null || cell.v === undefined || cell.v === "") return "";
@@ -160,11 +153,16 @@
       if (cell.t === "n" && typeof cell.v === "number") {
         if (hasPctFmt) {
           const pct = Math.abs(cell.v) <= 2.5 ? cell.v * 100 : cell.v;
-          const decimals = (cell.z && /\.\d+%/.test(cell.z)) ? (cell.z.match(/\.(\d+)%/)[1].length) : 0;
+          const match = cell.z && cell.z.match(/\.(\d+)%/);
+          const decimals = match ? match[1].length : 0;
           return `${pct.toFixed(decimals)}%`;
         }
-        if (cell.v < 0) return `(${Math.abs(Math.round(cell.v)).toLocaleString("en-US")})`;
-        return Math.round(cell.v).toLocaleString("en-US");
+        const match = cell.z && cell.z.match(/\.(\d+)/);
+        const decimals = match ? Math.min(4, match[1].length) : 0;
+        const absRounded = decimals > 0
+          ? Math.abs(cell.v).toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
+          : Math.abs(Math.round(cell.v)).toLocaleString("en-US");
+        return cell.v < 0 ? `(${absRounded})` : absRounded;
       }
       return String(cell.v);
     }
@@ -202,7 +200,7 @@
       const rowsCount = RANGE.r2 - RANGE.r1 + 1;
       const colsCount = RANGE.c2 - RANGE.c1 + 1;
 
-      const headerRowIdx = 1; // Row 2 in Excel (B2:M2)
+      const headerRowIdx = 1; // Row 2 (A2:K2)
       const pctCols = new Set();
       for (let c = 0; c < colsCount; c++) {
         const hdrCell = ws[XLSX.utils.encode_cell({ r: RANGE.r1 + headerRowIdx, c: RANGE.c1 + c })];
@@ -297,7 +295,7 @@
         sheetContext = { ws, spanMap, skipSet };
 
         statusBar.classList.remove("error");
-        statusText.textContent = `Live range: '${SHEET_NAME}'!A1:K40 from "${EXCEL_FILE}"`;
+        statusText.textContent = `Live range: '${SHEET_NAME}'!A1:K34 from "${EXCEL_FILE}"`;
         document.getElementById("lastUpdated").textContent = `Refreshed: ${new Date().toLocaleString()}`;
 
         renderRange(sheetContext);
