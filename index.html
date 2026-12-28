@@ -42,11 +42,14 @@
     }
     .topbar h1 { font-size: 1.2rem; font-weight: 700; }
     .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .controls input[type="text"] {
+    .controls select {
       padding: 6px 10px;
       border-radius: 4px;
       border: 1px solid #64748b;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
+      background: #fff;
+      color: var(--text);
+      min-width: 170px;
     }
     .btn {
       background: #2563eb;
@@ -63,10 +66,14 @@
       background: #e2e8f0;
       font-size: 0.85rem;
       display: flex;
-      justify-content: space-between;
+      justify-content: flex-end;
       align-items: center;
     }
-    .status-bar.error { background: #fee2e2; color: #991b1b; }
+    .status-bar.error {
+      background: #fee2e2;
+      color: #991b1b;
+      justify-content: space-between;
+    }
     .table-wrap { overflow-x: auto; padding: 14px 20px 22px; }
     table {
       width: 100%;
@@ -95,6 +102,7 @@
     }
     td.num { text-align: right; }
     td.txt { text-align: left; }
+    td.net-name { font-weight: 700; text-align: left; }
     tr.subtotal td { background: var(--peach); font-weight: 700; }
     tr.monthly-sub td { background: var(--blue-gray); font-weight: 700; }
     tr.grand-total td { background: var(--blue-dark); font-weight: 800; }
@@ -120,13 +128,18 @@
     <div class="topbar">
       <h1 id="reportTitle">WEAP Sales &amp; Collections: Target-Achievement Analysis</h1>
       <div class="controls">
-        <input type="text" id="searchInput" placeholder="Filter network or category..." />
+        <select id="networkFilter" aria-label="Filter by Network">
+          <option value="">All Networks</option>
+        </select>
+        <select id="categoryFilter" aria-label="Filter by Product Category">
+          <option value="">All Product Categories</option>
+        </select>
         <button class="btn" onclick="window.print()">Print / Save PDF</button>
       </div>
     </div>
 
     <div class="status-bar" id="statusBar">
-      <span id="statusText">Loading WEAP WEB!A1:K34...</span>
+      <span id="statusText"></span>
       <span id="lastUpdated"></span>
     </div>
 
@@ -194,9 +207,41 @@
       return { spanMap, skipSet };
     }
 
-    function renderRange(ctx, filterText = "") {
+    function populateFilters(ws) {
+      const networks = new Set();
+      const categories = new Set();
+      let lastNetwork = "";
+
+      for (let r = 2; r <= RANGE.r2 - RANGE.r1; r++) {
+        const absR = RANGE.r1 + r;
+        const netCell = ws[XLSX.utils.encode_cell({ r: absR, c: RANGE.c1 })];
+        const catCell = ws[XLSX.utils.encode_cell({ r: absR, c: RANGE.c1 + 1 })];
+
+        const netVal = netCell && netCell.v != null ? String(netCell.v).trim() : "";
+        const catVal = catCell && catCell.v != null ? String(catCell.v).trim() : "";
+
+        if (netVal) {
+          lastNetwork = netVal;
+          networks.add(netVal);
+        }
+        if (catVal) {
+          categories.add(catVal);
+        }
+      }
+
+      const netSelect = document.getElementById("networkFilter");
+      const catSelect = document.getElementById("categoryFilter");
+
+      netSelect.innerHTML = `<option value="">All Networks</option>` +
+        Array.from(networks).map(n => `<option value="${n.replace(/"/g, "&quot;")}">${n}</option>`).join("");
+
+      catSelect.innerHTML = `<option value="">All Product Categories</option>` +
+        Array.from(categories).map(c => `<option value="${c.replace(/"/g, "&quot;")}">${c}</option>`).join("");
+    }
+
+    function renderRange(ctx, netFilter = "", catFilter = "") {
       const { ws, spanMap, skipSet } = ctx;
-      const q = filterText.trim().toLowerCase();
+      const isFiltered = Boolean(netFilter || catFilter);
       const rowsCount = RANGE.r2 - RANGE.r1 + 1;
       const colsCount = RANGE.c2 - RANGE.c1 + 1;
 
@@ -214,36 +259,48 @@
 
       let theadHtml = "";
       let tbodyHtml = "";
+      let activeNetwork = "";
 
       for (let r = 0; r < rowsCount; r++) {
         const absR = RANGE.r1 + r;
         const rowCells = [];
-        let rowSearchText = "";
         let rowLabel = "";
         let catLabel = "";
 
         for (let c = 0; c < colsCount; c++) {
           const absC = RANGE.c1 + c;
           const cell = ws[XLSX.utils.encode_cell({ r: absR, c: absC })];
-          const valStr = cell && cell.v !== undefined && cell.v !== null ? String(cell.v) : "";
-          rowSearchText += " " + valStr;
-          if (c === 0 && valStr.trim()) rowLabel = valStr.trim().toLowerCase();
-          if (c === 1 && valStr.trim()) catLabel = valStr.trim().toLowerCase();
+          const valStr = cell && cell.v !== undefined && cell.v !== null ? String(cell.v).trim() : "";
+          if (c === 0 && valStr) {
+            activeNetwork = valStr;
+            rowLabel = valStr;
+          }
+          if (c === 1 && valStr) {
+            catLabel = valStr;
+          }
           rowCells.push({ c, cell });
         }
 
-        if (r >= 2 && q && !rowSearchText.toLowerCase().includes(q)) continue;
+        if (r >= 2) {
+          const rowNet = rowLabel || activeNetwork;
+          if (netFilter && rowNet !== netFilter) continue;
+          if (catFilter && catLabel !== catFilter) continue;
+        }
+
+        const lowNet = (rowLabel || activeNetwork).toLowerCase();
+        const lowCat = catLabel.toLowerCase();
 
         let trClass = "";
         if (r === 0) trClass = "title-row";
         else if (r === 1) trClass = "header-row";
-        else if (rowLabel.includes("monthly total") && catLabel === "total") trClass = "grand-total";
-        else if (rowLabel.includes("monthly total")) trClass = "monthly-sub";
-        else if (catLabel.startsWith("total ")) trClass = "subtotal";
+        else if (lowNet.includes("monthly total") && lowCat === "total") trClass = "grand-total";
+        else if (lowNet.includes("monthly total")) trClass = "monthly-sub";
+        else if (lowCat.startsWith("total ")) trClass = "subtotal";
 
         const cellsHtml = rowCells.map(({ c, cell }) => {
-          if (skipSet.has(`${r},${c}`)) return "";
-          const span = spanMap.get(`${r},${c}`);
+          // When unfiltered, respect Excel merges; when filtered, show repeated network name on each row
+          if (!isFiltered && skipSet.has(`${r},${c}`)) return "";
+          const span = !isFiltered ? spanMap.get(`${r},${c}`) : null;
           const spanAttr = span
             ? `${span.rowspan > 1 ? ` rowspan="${span.rowspan}"` : ""}${span.colspan > 1 ? ` colspan="${span.colspan}"` : ""}`
             : "";
@@ -253,7 +310,12 @@
           }
 
           const isPct = pctCols.has(c) || Boolean(cell && cell.z && String(cell.z).includes("%"));
-          const text = formatCellValue(cell, isPct);
+          let text = formatCellValue(cell, isPct);
+
+          // If filtering hides the merged top row, fill in the active Network Name on column A
+          if (isFiltered && c === 0 && !text) {
+            text = activeNetwork;
+          }
 
           if (isPct && cell && typeof cell.v === "number") {
             const width = percentBarWidth(cell);
@@ -265,7 +327,7 @@
             `;
           }
 
-          const alignClass = cell && cell.t === "n" ? "num" : "txt";
+          const alignClass = c === 0 ? "net-name" : (cell && cell.t === "n" ? "num" : "txt");
           return `<td class="${alignClass}"${spanAttr}>${text}</td>`;
         }).join("");
 
@@ -275,6 +337,13 @@
 
       document.getElementById("tableHead").innerHTML = theadHtml;
       document.getElementById("tableBody").innerHTML = tbodyHtml;
+    }
+
+    function applyFilters() {
+      if (!sheetContext) return;
+      const netVal = document.getElementById("networkFilter").value;
+      const catVal = document.getElementById("categoryFilter").value;
+      renderRange(sheetContext, netVal, catVal);
     }
 
     async function loadRange() {
@@ -295,9 +364,10 @@
         sheetContext = { ws, spanMap, skipSet };
 
         statusBar.classList.remove("error");
-        statusText.textContent = `Live range: '${SHEET_NAME}'!A1:K34 from "${EXCEL_FILE}"`;
+        statusText.textContent = "";
         document.getElementById("lastUpdated").textContent = `Refreshed: ${new Date().toLocaleString()}`;
 
+        populateFilters(ws);
         renderRange(sheetContext);
       } catch (err) {
         statusBar.classList.add("error");
@@ -305,9 +375,8 @@
       }
     }
 
-    document.getElementById("searchInput").addEventListener("input", (e) => {
-      if (sheetContext) renderRange(sheetContext, e.target.value);
-    });
+    document.getElementById("networkFilter").addEventListener("change", applyFilters);
+    document.getElementById("categoryFilter").addEventListener("change", applyFilters);
 
     loadRange();
   </script>
