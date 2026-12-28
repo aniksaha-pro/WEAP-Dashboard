@@ -126,7 +126,7 @@
     </div>
 
     <div class="status-bar" id="statusBar">
-      <span id="statusText">Loading WEAP WEB!B1:L41...</span>
+      <span id="statusText">Loading WEAP WEB!A1:K40...</span>
       <span id="lastUpdated"></span>
     </div>
 
@@ -142,7 +142,7 @@
     // Replace the file in GitHub with the same name to update all viewers
     const EXCEL_FILE = "Target Achivement - Analysis Report.xlsx";
     const SHEET_NAME = "WEAP WEB";
-    const RANGE = { r1: 0, c1: 1, r2: 40, c2: 12 }; // 0-indexed: B1:L41
+    const RANGE = { r1: 0, c1: 1, r2: 40, c2: 12 }; // 0-indexed: A1:K40
 
     let sheetContext = null;
 
@@ -297,7 +297,7 @@
         sheetContext = { ws, spanMap, skipSet };
 
         statusBar.classList.remove("error");
-        statusText.textContent = `Live range: '${SHEET_NAME}'!B1:L41 from "${EXCEL_FILE}"`;
+        statusText.textContent = `Live range: '${SHEET_NAME}'!A1:K40 from "${EXCEL_FILE}"`;
         document.getElementById("lastUpdated").textContent = `Refreshed: ${new Date().toLocaleString()}`;
 
         renderRange(sheetContext);
