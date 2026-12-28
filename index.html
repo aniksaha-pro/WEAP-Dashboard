@@ -23,11 +23,11 @@
       padding: 16px;
     }
     .container {
-      max-width: 1400px;
+      max-width: 1440px;
       margin: 0 auto;
       background: #fff;
       border-radius: 8px;
-      box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
       overflow: hidden;
     }
     .topbar {
@@ -40,13 +40,8 @@
       align-items: center;
       gap: 10px;
     }
-    .topbar h1 { font-size: 1.25rem; font-weight: 700; }
-    .controls {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-    }
+    .topbar h1 { font-size: 1.2rem; font-weight: 700; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .controls input[type="text"] {
       padding: 6px 10px;
       border-radius: 4px;
@@ -72,52 +67,38 @@
       align-items: center;
     }
     .status-bar.error { background: #fee2e2; color: #991b1b; }
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 12px;
-      padding: 16px 20px;
-      background: #f8fafc;
-      border-bottom: 1px solid var(--border);
-    }
-    .kpi-card {
-      background: #fff;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 12px;
-    }
-    .kpi-label { font-size: 0.78rem; color: #64748b; text-transform: uppercase; }
-    .kpi-value { font-size: 1.2rem; font-weight: 700; margin-top: 4px; }
-    .table-wrap {
-      overflow-x: auto;
-      padding: 12px 20px 20px;
-    }
+    .table-wrap { overflow-x: auto; padding: 14px 20px 22px; }
     table {
       width: 100%;
       border-collapse: collapse;
       font-size: 0.82rem;
-      min-width: 960px;
+      min-width: 980px;
     }
     th, td {
       border: 1px solid #94a3b8;
       padding: 6px 8px;
-      text-align: right;
       white-space: nowrap;
+      vertical-align: middle;
     }
-    th {
+    .title-row th {
+      background: var(--header-bg);
+      color: #fff;
+      text-align: center;
+      font-size: 1rem;
+      padding: 10px;
+    }
+    .header-row th {
       background: var(--subhead-bg);
       color: #fff;
       text-align: center;
       font-weight: 600;
     }
-    td.text-left { text-align: left; }
+    td.num { text-align: right; }
+    td.txt { text-align: left; }
     tr.subtotal td { background: var(--peach); font-weight: 700; }
     tr.monthly-sub td { background: var(--blue-gray); font-weight: 700; }
     tr.grand-total td { background: var(--blue-dark); font-weight: 800; }
-    .bar-cell {
-      position: relative;
-      min-width: 72px;
-    }
+    .bar-cell { position: relative; min-width: 76px; text-align: right; }
     .bar-fill {
       position: absolute;
       left: 0;
@@ -126,10 +107,7 @@
       background: rgba(59, 130, 246, 0.25);
       z-index: 0;
     }
-    .bar-text {
-      position: relative;
-      z-index: 1;
-    }
+    .bar-text { position: relative; z-index: 1; }
     @media print {
       body { padding: 0; background: #fff; }
       .controls, .status-bar { display: none !important; }
@@ -148,11 +126,9 @@
     </div>
 
     <div class="status-bar" id="statusBar">
-      <span id="statusText">Loading report data...</span>
+      <span id="statusText">Loading WEAP WEB!B1:M41...</span>
       <span id="lastUpdated"></span>
     </div>
-
-    <div class="kpi-grid" id="kpiGrid"></div>
 
     <div class="table-wrap">
       <table id="reportTable">
@@ -163,158 +139,168 @@
   </div>
 
   <script>
-    // Exact filename in the same folder as index.html on GitHub
-    const EXCEL_FILE = "Target Achivement - Analysis Report.xlsx";
+    // Replace the file in GitHub with the same name to update all viewers
+    const EXCEL_FILE = "Target Achivement - Analysis Report_2.xlsx";
     const SHEET_NAME = "WEAP WEB";
+    const RANGE = { r1: 0, c1: 1, r2: 40, c2: 12 }; // 0-indexed: B1:M41
 
-    let rawRows = [];
+    let sheetContext = null;
 
-    function fmtNum(val) {
-      if (val === null || val === undefined || val === "") return "";
-      if (typeof val === "string") {
-        const cleaned = val.replace(/,/g, "").trim();
-        if (cleaned === "-" || cleaned === "") return val;
-        if (!isNaN(cleaned)) return fmtNum(Number(cleaned));
-        return val;
-      }
-      if (typeof val === "number") {
-        if (val < 0) return `(${Math.abs(Math.round(val)).toLocaleString("en-US")})`;
-        return Math.round(val).toLocaleString("en-US");
-      }
-      return val;
+    function isPercentFormat(cell) {
+      if (!cell) return false;
+      if (cell.z && String(cell.z).includes("%")) return true;
+      const addr = XLSX.utils.encode_cell({ r: RANGE.r1 + 1, c: 0 });
+      return false;
     }
 
-    function fmtPct(val) {
-      if (val === null || val === undefined || val === "") return "";
-      if (typeof val === "number") {
-        const pct = val <= 2 && val >= -2 ? val * 100 : val;
-        return `${Math.round(pct)}%`;
+    function formatCellValue(cell, isPctCol) {
+      if (!cell || cell.v === null || cell.v === undefined || cell.v === "") return "";
+      const hasPctFmt = Boolean(cell.z && String(cell.z).includes("%")) || isPctCol;
+
+      if (cell.t === "n" && typeof cell.v === "number") {
+        if (hasPctFmt) {
+          const pct = Math.abs(cell.v) <= 2.5 ? cell.v * 100 : cell.v;
+          const decimals = (cell.z && /\.\d+%/.test(cell.z)) ? (cell.z.match(/\.(\d+)%/)[1].length) : 0;
+          return `${pct.toFixed(decimals)}%`;
+        }
+        if (cell.v < 0) return `(${Math.abs(Math.round(cell.v)).toLocaleString("en-US")})`;
+        return Math.round(cell.v).toLocaleString("en-US");
       }
-      return String(val);
+      return String(cell.v);
     }
 
-    function pctWidth(val) {
-      if (typeof val === "number") {
-        const pct = val <= 2 && val >= -2 ? val * 100 : val;
-        return Math.max(0, Math.min(100, pct));
-      }
-      const parsed = parseFloat(String(val).replace("%", ""));
-      return isNaN(parsed) ? 0 : Math.max(0, Math.min(100, parsed));
+    function percentBarWidth(cell) {
+      if (!cell || typeof cell.v !== "number") return 0;
+      const pct = Math.abs(cell.v) <= 2.5 ? cell.v * 100 : cell.v;
+      return Math.max(0, Math.min(100, pct));
     }
 
-    function renderKPIs(rows) {
-      const kpiGrid = document.getElementById("kpiGrid");
-      const totalRow = [...rows].reverse().find(r =>
-        String(r[0] || "").toLowerCase().includes("total") ||
-        String(r[1] || "").toLowerCase().trim() === "total"
-      );
-      if (!totalRow) {
-        kpiGrid.innerHTML = "";
-        return;
-      }
-      const cards = [
-        { label: "Total Target", value: fmtNum(totalRow[2]) },
-        { label: "Total Order Booked", value: fmtNum(totalRow[3]) },
-        { label: "Order %", value: fmtPct(totalRow[4]) },
-        { label: "Achievement (Del/Sales)", value: fmtNum(totalRow[5]) },
-        { label: "Achieve %", value: fmtPct(totalRow[6]) },
-        { label: "Collection", value: fmtNum(totalRow[8]) },
-        { label: "Total Balance", value: fmtNum(totalRow[10]) }
-      ];
-      kpiGrid.innerHTML = cards.map(c => `
-        <div class="kpi-card">
-          <div class="kpi-label">${c.label}</div>
-          <div class="kpi-value">${c.value || "—"}</div>
-        </div>
-      `).join("");
-    }
+    function buildMergeMaps(merges = []) {
+      const spanMap = new Map();
+      const skipSet = new Set();
 
-    function renderTable(rows, filterText = "") {
-      const thead = document.getElementById("tableHead");
-      const tbody = document.getElementById("tableBody");
-      const q = filterText.trim().toLowerCase();
+      for (const m of merges) {
+        if (m.e.r < RANGE.r1 || m.s.r > RANGE.r2 || m.e.c < RANGE.c1 || m.s.c > RANGE.c2) continue;
+        const sr = Math.max(m.s.r, RANGE.r1) - RANGE.r1;
+        const sc = Math.max(m.s.c, RANGE.c1) - RANGE.c1;
+        const er = Math.min(m.e.r, RANGE.r2) - RANGE.r1;
+        const ec = Math.min(m.e.c, RANGE.c2) - RANGE.c1;
 
-      if (!rows.length) return;
-
-      // Detect header row (first row containing "Network" or "Product")
-      let headerIdx = rows.findIndex(r =>
-        r.some(cell => String(cell || "").toLowerCase().includes("network"))
-      );
-      if (headerIdx === -1) headerIdx = 0;
-
-      // Update title if there is a title row above the header
-      if (headerIdx > 0 && rows[0][0]) {
-        document.getElementById("reportTitle").textContent = rows[0][0];
-      }
-
-      const headers = rows[headerIdx];
-      thead.innerHTML = `<tr>${headers.map(h => `<th>${h || ""}</th>`).join("")}</tr>`;
-
-      const dataRows = rows.slice(headerIdx + 1).filter(r =>
-        r.some(cell => cell !== null && cell !== undefined && String(cell).trim() !== "")
-      );
-
-      let lastNetwork = "";
-      tbody.innerHTML = dataRows.map(r => {
-        const net = r[0] ? String(r[0]).trim() : lastNetwork;
-        if (r[0]) lastNetwork = String(r[0]).trim();
-
-        const rowText = (net + " " + r.join(" ")).toLowerCase();
-        if (q && !rowText.includes(q)) return "";
-
-        const cat = String(r[1] || "").toLowerCase();
-        let rowClass = "";
-        if (net.toLowerCase().includes("monthly total") && cat === "total") rowClass = "grand-total";
-        else if (net.toLowerCase().includes("monthly total")) rowClass = "monthly-sub";
-        else if (cat.startsWith("total ")) rowClass = "subtotal";
-
-        const cells = headers.map((h, i) => {
-          const val = r[i];
-          const hLow = String(h || "").toLowerCase();
-          if (i <= 1) {
-            return `<td class="text-left">${val ?? ""}</td>`;
+        spanMap.set(`${sr},${sc}`, { rowspan: er - sr + 1, colspan: ec - sc + 1 });
+        for (let r = sr; r <= er; r++) {
+          for (let c = sc; c <= ec; c++) {
+            if (r !== sr || c !== sc) skipSet.add(`${r},${c}`);
           }
-          if (hLow.includes("%")) {
-            const w = pctWidth(val);
+        }
+      }
+      return { spanMap, skipSet };
+    }
+
+    function renderRange(ctx, filterText = "") {
+      const { ws, spanMap, skipSet } = ctx;
+      const q = filterText.trim().toLowerCase();
+      const rowsCount = RANGE.r2 - RANGE.r1 + 1;
+      const colsCount = RANGE.c2 - RANGE.c1 + 1;
+
+      const headerRowIdx = 1; // Row 2 in Excel (B2:M2)
+      const pctCols = new Set();
+      for (let c = 0; c < colsCount; c++) {
+        const hdrCell = ws[XLSX.utils.encode_cell({ r: RANGE.r1 + headerRowIdx, c: RANGE.c1 + c })];
+        if (hdrCell && String(hdrCell.v || "").includes("%")) pctCols.add(c);
+      }
+
+      const titleCell = ws[XLSX.utils.encode_cell({ r: RANGE.r1, c: RANGE.c1 })];
+      if (titleCell && titleCell.v) {
+        document.getElementById("reportTitle").textContent = String(titleCell.v);
+      }
+
+      let theadHtml = "";
+      let tbodyHtml = "";
+
+      for (let r = 0; r < rowsCount; r++) {
+        const absR = RANGE.r1 + r;
+        const rowCells = [];
+        let rowSearchText = "";
+        let rowLabel = "";
+        let catLabel = "";
+
+        for (let c = 0; c < colsCount; c++) {
+          const absC = RANGE.c1 + c;
+          const cell = ws[XLSX.utils.encode_cell({ r: absR, c: absC })];
+          const valStr = cell && cell.v !== undefined && cell.v !== null ? String(cell.v) : "";
+          rowSearchText += " " + valStr;
+          if (c === 0 && valStr.trim()) rowLabel = valStr.trim().toLowerCase();
+          if (c === 1 && valStr.trim()) catLabel = valStr.trim().toLowerCase();
+          rowCells.push({ c, cell });
+        }
+
+        if (r >= 2 && q && !rowSearchText.toLowerCase().includes(q)) continue;
+
+        let trClass = "";
+        if (r === 0) trClass = "title-row";
+        else if (r === 1) trClass = "header-row";
+        else if (rowLabel.includes("monthly total") && catLabel === "total") trClass = "grand-total";
+        else if (rowLabel.includes("monthly total")) trClass = "monthly-sub";
+        else if (catLabel.startsWith("total ")) trClass = "subtotal";
+
+        const cellsHtml = rowCells.map(({ c, cell }) => {
+          if (skipSet.has(`${r},${c}`)) return "";
+          const span = spanMap.get(`${r},${c}`);
+          const spanAttr = span
+            ? `${span.rowspan > 1 ? ` rowspan="${span.rowspan}"` : ""}${span.colspan > 1 ? ` colspan="${span.colspan}"` : ""}`
+            : "";
+
+          if (r <= 1) {
+            return `<th${spanAttr}>${cell && cell.v != null ? cell.v : ""}</th>`;
+          }
+
+          const isPct = pctCols.has(c) || Boolean(cell && cell.z && String(cell.z).includes("%"));
+          const text = formatCellValue(cell, isPct);
+
+          if (isPct && cell && typeof cell.v === "number") {
+            const width = percentBarWidth(cell);
             return `
-              <td class="bar-cell">
-                <div class="bar-fill" style="width:${w}%"></div>
-                <span class="bar-text">${fmtPct(val)}</span>
+              <td class="bar-cell"${spanAttr}>
+                <div class="bar-fill" style="width:${width}%"></div>
+                <span class="bar-text">${text}</span>
               </td>
             `;
           }
-          return `<td>${fmtNum(val)}</td>`;
-        });
-        return `<tr class="${rowClass}">${cells.join("")}</tr>`;
-      }).join("");
 
-      renderKPIs(dataRows);
+          const alignClass = cell && cell.t === "n" ? "num" : "txt";
+          return `<td class="${alignClass}"${spanAttr}>${text}</td>`;
+        }).join("");
+
+        if (r <= 1) theadHtml += `<tr class="${trClass}">${cellsHtml}</tr>`;
+        else tbodyHtml += `<tr class="${trClass}">${cellsHtml}</tr>`;
+      }
+
+      document.getElementById("tableHead").innerHTML = theadHtml;
+      document.getElementById("tableBody").innerHTML = tbodyHtml;
     }
 
-    async function loadExcelReport() {
+    async function loadRange() {
       const statusBar = document.getElementById("statusBar");
       const statusText = document.getElementById("statusText");
       try {
-        // Cache-busting query (?t=...) ensures viewers always get the newest uploaded Excel file
-        const url = `${encodeURI(EXCEL_FILE)}?t=${Date.now()}`;
-        const res = await fetch(url, { cache: "no-store" });
-        if (!res.ok) throw new Error(`Could not load "${EXCEL_FILE}" (HTTP ${res.status}).`);
+        const res = await fetch(`${encodeURI(EXCEL_FILE)}?t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) throw new Error(`Could not fetch "${EXCEL_FILE}" (HTTP ${res.status}).`);
 
-        const arrayBuffer = await res.arrayBuffer();
-        const workbook = XLSX.read(arrayBuffer, { type: "array" });
-
-        if (!workbook.SheetNames.includes(SHEET_NAME)) {
-          throw new Error(`Sheet "${SHEET_NAME}" not found. Available sheets: ${workbook.SheetNames.join(", ")}`);
+        const buf = await res.arrayBuffer();
+        const wb = XLSX.read(buf, { type: "array", cellNF: true, cellStyles: true });
+        if (!wb.SheetNames.includes(SHEET_NAME)) {
+          throw new Error(`Sheet "${SHEET_NAME}" not found.`);
         }
 
-        const sheet = workbook.Sheets[SHEET_NAME];
-        rawRows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
+        const ws = wb.Sheets[SHEET_NAME];
+        const { spanMap, skipSet } = buildMergeMaps(ws["!merges"] || []);
+        sheetContext = { ws, spanMap, skipSet };
 
         statusBar.classList.remove("error");
-        statusText.textContent = `Loaded live from "${EXCEL_FILE}" → Sheet: "${SHEET_NAME}"`;
+        statusText.textContent = `Live range: '${SHEET_NAME}'!B1:M41 from "${EXCEL_FILE}"`;
         document.getElementById("lastUpdated").textContent = `Refreshed: ${new Date().toLocaleString()}`;
 
-        renderTable(rawRows);
+        renderRange(sheetContext);
       } catch (err) {
         statusBar.classList.add("error");
         statusText.textContent = `Error: ${err.message}`;
@@ -322,10 +308,10 @@
     }
 
     document.getElementById("searchInput").addEventListener("input", (e) => {
-      renderTable(rawRows, e.target.value);
+      if (sheetContext) renderRange(sheetContext, e.target.value);
     });
 
-    loadExcelReport();
+    loadRange();
   </script>
 </body>
 </html>
