@@ -116,7 +116,7 @@
     .charts-section {
       padding: 8px 20px 24px;
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
       gap: 16px;
     }
     .chart-card {
@@ -124,9 +124,6 @@
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 14px 16px;
-    }
-    .chart-card.wide {
-      grid-column: 1 / -1;
     }
     .chart-card h2 {
       font-size: 0.98rem;
@@ -136,11 +133,8 @@
     }
     .chart-box {
       position: relative;
-      height: 310px;
+      height: 320px;
       width: 100%;
-    }
-    .chart-card.wide .chart-box {
-      height: 340px;
     }
 
     @media print {
@@ -176,8 +170,8 @@
     </div>
 
     <section class="charts-section" aria-label="Report Charts">
-      <div class="chart-card wide">
-        <h2>Target vs. Achievement vs. Collection by Network</h2>
+      <div class="chart-card">
+        <h2>Target vs. Achievement vs. Collection</h2>
         <div class="chart-box">
           <canvas id="volChart"></canvas>
         </div>
@@ -189,13 +183,6 @@
           <canvas id="rateChart"></canvas>
         </div>
       </div>
-
-      <div class="chart-card">
-        <h2>Undelivered &amp; Total Balance Exposure</h2>
-        <div class="chart-box">
-          <canvas id="balanceChart"></canvas>
-        </div>
-      </div>
     </section>
   </div>
 
@@ -205,8 +192,20 @@
     const SHEET_NAME = "WEAP WEB";
     const RANGE = { r1: 0, c1: 0, r2: 33, c2: 10 }; // 0-indexed: A1:K34
 
+    const CHART_NETWORK_MAP = new Map([
+      ["walton eap distributor", "EAPDN"],
+      ["safe eap dealer", "SEAP"],
+      ["weap b2b sales", "B2B"],
+      ["robust dealer", "RDN"]
+    ]);
+    const CHART_NETWORK_ORDER = ["EAPDN", "SEAP", "B2B", "RDN"];
+
     let sheetContext = null;
-    let charts = { vol: null, rate: null, balance: null };
+    let charts = { vol: null, rate: null };
+
+    function normalizeNetKey(name) {
+      return String(name || "").trim().toLowerCase().replace(/\s+/g, " ");
+    }
 
     function formatCellValue(cell, isPctCol) {
       if (!cell || cell.v === null || cell.v === undefined || cell.v === "") return "";
@@ -297,7 +296,7 @@
 
     function extractChartSeries(ws, netFilter = "", catFilter = "") {
       const rowsCount = RANGE.r2 - RANGE.r1 + 1;
-      const byNet = new Map();
+      const byCode = new Map();
       let activeNetwork = "";
 
       for (let r = 2; r < rowsCount; r++) {
@@ -310,33 +309,27 @@
         if (rawNet) activeNetwork = rawNet;
 
         const netName = rawNet || activeNetwork;
-        if (!netName || netName.toLowerCase().includes("monthly total")) continue;
+        const code = CHART_NETWORK_MAP.get(normalizeNetKey(netName));
+        if (!code) continue;
         if (netFilter && netName !== netFilter) continue;
         if (catFilter && rawCat !== catFilter) continue;
 
         const isSubtotal = rawCat.toLowerCase().startsWith("total ");
-        // If no category filter is active, prefer subtotal rows to avoid double-counting categories
         if (!catFilter && !isSubtotal && rawCat !== "") {
-          const hasSub = byNet.has(netName) && byNet.get(netName).hasSubtotal;
-          if (hasSub) continue;
+          if (byCode.has(code) && byCode.get(code).hasSubtotal) continue;
         }
 
         const target = toNum(ws[XLSX.utils.encode_cell({ r: absR, c: RANGE.c1 + 2 })]);
         const achieve = toNum(ws[XLSX.utils.encode_cell({ r: absR, c: RANGE.c1 + 5 })]);
         const achPctCell = ws[XLSX.utils.encode_cell({ r: absR, c: RANGE.c1 + 6 })];
-        const undelivered = toNum(ws[XLSX.utils.encode_cell({ r: absR, c: RANGE.c1 + 7 })]);
         const collection = toNum(ws[XLSX.utils.encode_cell({ r: absR, c: RANGE.c1 + 8 })]);
         const collPctCell = ws[XLSX.utils.encode_cell({ r: absR, c: RANGE.c1 + 9 })];
-        const balance = toNum(ws[XLSX.utils.encode_cell({ r: absR, c: RANGE.c1 + 10 })]);
 
-        const key = catFilter ? `${netName} (${rawCat || "All"})` : netName;
-        const entry = byNet.get(key) || {
-          label: key,
+        const entry = byCode.get(code) || {
+          label: code,
           target: 0,
           achieve: 0,
           collection: 0,
-          undelivered: 0,
-          balance: 0,
           achPctSum: 0,
           collPctSum: 0,
           count: 0,
@@ -347,8 +340,6 @@
           entry.target = target;
           entry.achieve = achieve;
           entry.collection = collection;
-          entry.undelivered = undelivered;
-          entry.balance = balance;
           entry.achPctSum = toPct(achPctCell);
           entry.collPctSum = toPct(collPctCell);
           entry.count = 1;
@@ -357,28 +348,27 @@
           entry.target += target;
           entry.achieve += achieve;
           entry.collection += collection;
-          entry.undelivered += undelivered;
-          entry.balance += balance;
           entry.achPctSum += toPct(achPctCell);
           entry.collPctSum += toPct(collPctCell);
           entry.count += 1;
         }
 
-        byNet.set(key, entry);
+        byCode.set(code, entry);
       }
 
-      const items = Array.from(byNet.values()).map(e => ({
-        label: e.label,
-        target: e.target,
-        achieve: e.achieve,
-        collection: e.collection,
-        undelivered: e.undelivered,
-        balance: e.balance,
-        achPct: e.target > 0 ? (e.achieve / e.target) * 100 : (e.count ? e.achPctSum / e.count : 0),
-        collPct: e.achieve > 0 ? (e.collection / e.achieve) * 100 : (e.count ? e.collPctSum / e.count : 0)
-      }));
-
-      return items;
+      return CHART_NETWORK_ORDER
+        .filter(code => byCode.has(code))
+        .map(code => {
+          const e = byCode.get(code);
+          return {
+            label: e.label,
+            target: e.target,
+            achieve: e.achieve,
+            collection: e.collection,
+            achPct: e.target > 0 ? (e.achieve / e.target) * 100 : (e.count ? e.achPctSum / e.count : 0),
+            collPct: e.achieve > 0 ? (e.collection / e.achieve) * 100 : (e.count ? e.collPctSum / e.count : 0)
+          };
+        });
     }
 
     function renderCharts(ws, netFilter = "", catFilter = "") {
@@ -429,24 +419,6 @@
           maintainAspectRatio: false,
           scales: {
             y: { ticks: { callback: v => `${v}%` } }
-          }
-        }
-      });
-
-      charts.balance = new Chart(document.getElementById("balanceChart"), {
-        type: "bar",
-        data: {
-          labels,
-          datasets: [
-            { label: "Undelivered", data: series.map(s => s.undelivered), backgroundColor: "#8ea9db" },
-            { label: "Total Balance", data: series.map(s => s.balance), backgroundColor: "#2f3b49" }
-          ]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          scales: {
-            y: { ticks: { callback: compactNum } }
           }
         }
       });
