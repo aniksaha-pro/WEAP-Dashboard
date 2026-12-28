@@ -62,44 +62,15 @@
       font-size: 0.85rem;
     }
     .btn:hover { background: #1d4ed8; }
-    .error-bar {
+    .error-banner {
       display: none;
       padding: 10px 20px;
       background: #fee2e2;
       color: #991b1b;
       font-size: 0.88rem;
-      font-weight: 600;
+      border-bottom: 1px solid #fca5a5;
     }
-    .error-bar.show { display: block; }
-    .charts-section {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
-      gap: 14px;
-      padding: 16px 20px 6px;
-      background: #f8fafc;
-      border-bottom: 1px solid var(--border);
-    }
-    .chart-card {
-      background: #fff;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 12px 14px;
-      min-height: 290px;
-      display: flex;
-      flex-direction: column;
-    }
-    .chart-card h2 {
-      font-size: 0.92rem;
-      font-weight: 700;
-      color: var(--header-bg);
-      margin-bottom: 8px;
-    }
-    .chart-canvas-wrap {
-      position: relative;
-      flex: 1;
-      min-height: 230px;
-    }
-    .table-wrap { overflow-x: auto; padding: 14px 20px 22px; }
+    .table-wrap { overflow-x: auto; padding: 14px 20px 18px; }
     table {
       width: 100%;
       border-collapse: collapse;
@@ -141,10 +112,42 @@
       z-index: 0;
     }
     .bar-text { position: relative; z-index: 1; }
+
+    .charts-section {
+      padding: 8px 20px 24px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+      gap: 16px;
+    }
+    .chart-card {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+    }
+    .chart-card.wide {
+      grid-column: 1 / -1;
+    }
+    .chart-card h2 {
+      font-size: 0.98rem;
+      color: var(--header-bg);
+      margin-bottom: 10px;
+      font-weight: 700;
+    }
+    .chart-box {
+      position: relative;
+      height: 310px;
+      width: 100%;
+    }
+    .chart-card.wide .chart-box {
+      height: 340px;
+    }
+
     @media print {
       body { padding: 0; background: #fff; }
-      .controls, .error-bar { display: none !important; }
+      .controls, .error-banner { display: none !important; }
       .container { box-shadow: none; }
+      .chart-card { break-inside: avoid; }
     }
   </style>
 </head>
@@ -163,22 +166,7 @@
       </div>
     </div>
 
-    <div class="error-bar" id="errorBar"></div>
-
-    <section class="charts-section" aria-label="Report Charts">
-      <div class="chart-card">
-        <h2>Target vs. Achievement vs. Collection</h2>
-        <div class="chart-canvas-wrap"><canvas id="amountsChart"></canvas></div>
-      </div>
-      <div class="chart-card">
-        <h2>Achievement % vs. Collection %</h2>
-        <div class="chart-canvas-wrap"><canvas id="ratesChart"></canvas></div>
-      </div>
-      <div class="chart-card">
-        <h2>Total Balance by Segment</h2>
-        <div class="chart-canvas-wrap"><canvas id="balanceChart"></canvas></div>
-      </div>
-    </section>
+    <div class="error-banner" id="errorBanner"></div>
 
     <div class="table-wrap">
       <table id="reportTable">
@@ -186,6 +174,29 @@
         <tbody id="tableBody"></tbody>
       </table>
     </div>
+
+    <section class="charts-section" aria-label="Report Charts">
+      <div class="chart-card wide">
+        <h2>Target vs. Achievement vs. Collection by Network</h2>
+        <div class="chart-box">
+          <canvas id="volChart"></canvas>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <h2>Achievement % vs. Collection %</h2>
+        <div class="chart-box">
+          <canvas id="rateChart"></canvas>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <h2>Undelivered &amp; Total Balance Exposure</h2>
+        <div class="chart-box">
+          <canvas id="balanceChart"></canvas>
+        </div>
+      </div>
+    </section>
   </div>
 
   <script>
@@ -195,20 +206,7 @@
     const RANGE = { r1: 0, c1: 0, r2: 33, c2: 10 }; // 0-indexed: A1:K34
 
     let sheetContext = null;
-    const charts = { amounts: null, rates: null, balance: null };
-
-    function toNum(cell) {
-      if (!cell || cell.v === null || cell.v === undefined || cell.v === "") return null;
-      if (typeof cell.v === "number" && Number.isFinite(cell.v)) return cell.v;
-      const parsed = Number(String(cell.v).replace(/,/g, "").trim());
-      return Number.isFinite(parsed) ? parsed : null;
-    }
-
-    function toPctValue(cell) {
-      const n = toNum(cell);
-      if (n === null) return null;
-      return Math.abs(n) <= 2.5 ? n * 100 : n;
-    }
+    let charts = { vol: null, rate: null, balance: null };
 
     function formatCellValue(cell, isPctCol) {
       if (!cell || cell.v === null || cell.v === undefined || cell.v === "") return "";
@@ -232,9 +230,22 @@
     }
 
     function percentBarWidth(cell) {
-      const pct = toPctValue(cell);
-      if (pct === null) return 0;
+      if (!cell || typeof cell.v !== "number") return 0;
+      const pct = Math.abs(cell.v) <= 2.5 ? cell.v * 100 : cell.v;
       return Math.max(0, Math.min(100, pct));
+    }
+
+    function toNum(cell) {
+      if (!cell || cell.v === null || cell.v === undefined || cell.v === "") return 0;
+      if (typeof cell.v === "number") return Number.isFinite(cell.v) ? cell.v : 0;
+      const n = Number(String(cell.v).replace(/,/g, "").trim());
+      return Number.isFinite(n) ? n : 0;
+    }
+
+    function toPct(cell) {
+      const n = toNum(cell);
+      if (n === 0) return 0;
+      return Math.abs(n) <= 2.5 ? n * 100 : n;
     }
 
     function buildMergeMaps(merges = []) {
@@ -245,4 +256,340 @@
         if (m.e.r < RANGE.r1 || m.s.r > RANGE.r2 || m.e.c < RANGE.c1 || m.s.c > RANGE.c2) continue;
         const sr = Math.max(m.s.r, RANGE.r1) - RANGE.r1;
         const sc = Math.max(m.s.c, RANGE.c1) - RANGE.c1;
-        const er = Math.min(m.e.r, RANGE.r2) - RANGE
+        const er = Math.min(m.e.r, RANGE.r2) - RANGE.r1;
+        const ec = Math.min(m.e.c, RANGE.c2) - RANGE.c1;
+
+        spanMap.set(`${sr},${sc}`, { rowspan: er - sr + 1, colspan: ec - sc + 1 });
+        for (let r = sr; r <= er; r++) {
+          for (let c = sc; c <= ec; c++) {
+            if (r !== sr || c !== sc) skipSet.add(`${r},${c}`);
+          }
+        }
+      }
+      return { spanMap, skipSet };
+    }
+
+    function populateFilters(ws) {
+      const networks = new Set();
+      const categories = new Set();
+
+      for (let r = 2; r <= RANGE.r2 - RANGE.r1; r++) {
+        const absR = RANGE.r1 + r;
+        const netCell = ws[XLSX.utils.encode_cell({ r: absR, c: RANGE.c1 })];
+        const catCell = ws[XLSX.utils.encode_cell({ r: absR, c: RANGE.c1 + 1 })];
+
+        const netVal = netCell && netCell.v != null ? String(netCell.v).trim() : "";
+        const catVal = catCell && catCell.v != null ? String(catCell.v).trim() : "";
+
+        if (netVal && !netVal.toLowerCase().includes("monthly total")) networks.add(netVal);
+        if (catVal) categories.add(catVal);
+      }
+
+      const netSelect = document.getElementById("networkFilter");
+      const catSelect = document.getElementById("categoryFilter");
+
+      netSelect.innerHTML = `<option value="">All Networks</option>` +
+        Array.from(networks).map(n => `<option value="${n.replace(/"/g, "&quot;")}">${n}</option>`).join("");
+
+      catSelect.innerHTML = `<option value="">All Product Categories</option>` +
+        Array.from(categories).map(c => `<option value="${c.replace(/"/g, "&quot;")}">${c}</option>`).join("");
+    }
+
+    function extractChartSeries(ws, netFilter = "", catFilter = "") {
+      const rowsCount = RANGE.r2 - RANGE.r1 + 1;
+      const byNet = new Map();
+      let activeNetwork = "";
+
+      for (let r = 2; r < rowsCount; r++) {
+        const absR = RANGE.r1 + r;
+        const netCell = ws[XLSX.utils.encode_cell({ r: absR, c: RANGE.c1 })];
+        const catCell = ws[XLSX.utils.encode_cell({ r: absR, c: RANGE.c1 + 1 })];
+
+        const rawNet = netCell && netCell.v != null ? String(netCell.v).trim() : "";
+        const rawCat = catCell && catCell.v != null ? String(catCell.v).trim() : "";
+        if (rawNet) activeNetwork = rawNet;
+
+        const netName = rawNet || activeNetwork;
+        if (!netName || netName.toLowerCase().includes("monthly total")) continue;
+        if (netFilter && netName !== netFilter) continue;
+        if (catFilter && rawCat !== catFilter) continue;
+
+        const isSubtotal = rawCat.toLowerCase().startsWith("total ");
+        // If no category filter is active, prefer subtotal rows to avoid double-counting categories
+        if (!catFilter && !isSubtotal && rawCat !== "") {
+          const hasSub = byNet.has(netName) && byNet.get(netName).hasSubtotal;
+          if (hasSub) continue;
+        }
+
+        const target = toNum(ws[XLSX.utils.encode_cell({ r: absR, c: RANGE.c1 + 2 })]);
+        const achieve = toNum(ws[XLSX.utils.encode_cell({ r: absR, c: RANGE.c1 + 5 })]);
+        const achPctCell = ws[XLSX.utils.encode_cell({ r: absR, c: RANGE.c1 + 6 })];
+        const undelivered = toNum(ws[XLSX.utils.encode_cell({ r: absR, c: RANGE.c1 + 7 })]);
+        const collection = toNum(ws[XLSX.utils.encode_cell({ r: absR, c: RANGE.c1 + 8 })]);
+        const collPctCell = ws[XLSX.utils.encode_cell({ r: absR, c: RANGE.c1 + 9 })];
+        const balance = toNum(ws[XLSX.utils.encode_cell({ r: absR, c: RANGE.c1 + 10 })]);
+
+        const key = catFilter ? `${netName} (${rawCat || "All"})` : netName;
+        const entry = byNet.get(key) || {
+          label: key,
+          target: 0,
+          achieve: 0,
+          collection: 0,
+          undelivered: 0,
+          balance: 0,
+          achPctSum: 0,
+          collPctSum: 0,
+          count: 0,
+          hasSubtotal: false
+        };
+
+        if (isSubtotal && !catFilter) {
+          entry.target = target;
+          entry.achieve = achieve;
+          entry.collection = collection;
+          entry.undelivered = undelivered;
+          entry.balance = balance;
+          entry.achPctSum = toPct(achPctCell);
+          entry.collPctSum = toPct(collPctCell);
+          entry.count = 1;
+          entry.hasSubtotal = true;
+        } else if (!entry.hasSubtotal) {
+          entry.target += target;
+          entry.achieve += achieve;
+          entry.collection += collection;
+          entry.undelivered += undelivered;
+          entry.balance += balance;
+          entry.achPctSum += toPct(achPctCell);
+          entry.collPctSum += toPct(collPctCell);
+          entry.count += 1;
+        }
+
+        byNet.set(key, entry);
+      }
+
+      const items = Array.from(byNet.values()).map(e => ({
+        label: e.label,
+        target: e.target,
+        achieve: e.achieve,
+        collection: e.collection,
+        undelivered: e.undelivered,
+        balance: e.balance,
+        achPct: e.target > 0 ? (e.achieve / e.target) * 100 : (e.count ? e.achPctSum / e.count : 0),
+        collPct: e.achieve > 0 ? (e.collection / e.achieve) * 100 : (e.count ? e.collPctSum / e.count : 0)
+      }));
+
+      return items;
+    }
+
+    function renderCharts(ws, netFilter = "", catFilter = "") {
+      const series = extractChartSeries(ws, netFilter, catFilter);
+      const labels = series.map(s => s.label);
+
+      const compactNum = (v) => {
+        const abs = Math.abs(v);
+        const sign = v < 0 ? "-" : "";
+        if (abs >= 1e9) return `${sign}${(abs / 1e9).toFixed(1)}B`;
+        if (abs >= 1e6) return `${sign}${(abs / 1e6).toFixed(1)}M`;
+        if (abs >= 1e3) return `${sign}${(abs / 1e3).toFixed(0)}K`;
+        return `${sign}${abs.toFixed(0)}`;
+      };
+
+      Object.values(charts).forEach(ch => ch && ch.destroy());
+
+      charts.vol = new Chart(document.getElementById("volChart"), {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [
+            { label: "Target", data: series.map(s => s.target), backgroundColor: "#64748b" },
+            { label: "Achievement", data: series.map(s => s.achieve), backgroundColor: "#2563eb" },
+            { label: "Collection", data: series.map(s => s.collection), backgroundColor: "#0d9488" }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: { ticks: { callback: compactNum } }
+          }
+        }
+      });
+
+      charts.rate = new Chart(document.getElementById("rateChart"), {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [
+            { label: "Achieve %", data: series.map(s => Number(s.achPct.toFixed(1))), backgroundColor: "#3b82f6" },
+            { label: "Collection %", data: series.map(s => Number(s.collPct.toFixed(1))), backgroundColor: "#f59e0b" }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: { ticks: { callback: v => `${v}%` } }
+          }
+        }
+      });
+
+      charts.balance = new Chart(document.getElementById("balanceChart"), {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [
+            { label: "Undelivered", data: series.map(s => s.undelivered), backgroundColor: "#8ea9db" },
+            { label: "Total Balance", data: series.map(s => s.balance), backgroundColor: "#2f3b49" }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: { ticks: { callback: compactNum } }
+          }
+        }
+      });
+    }
+
+    function renderRange(ctx, netFilter = "", catFilter = "") {
+      const { ws, spanMap, skipSet } = ctx;
+      const isFiltered = Boolean(netFilter || catFilter);
+      const rowsCount = RANGE.r2 - RANGE.r1 + 1;
+      const colsCount = RANGE.c2 - RANGE.c1 + 1;
+
+      const headerRowIdx = 1; // Row 2 (A2:K2)
+      const pctCols = new Set();
+      for (let c = 0; c < colsCount; c++) {
+        const hdrCell = ws[XLSX.utils.encode_cell({ r: RANGE.r1 + headerRowIdx, c: RANGE.c1 + c })];
+        if (hdrCell && String(hdrCell.v || "").includes("%")) pctCols.add(c);
+      }
+
+      const titleCell = ws[XLSX.utils.encode_cell({ r: RANGE.r1, c: RANGE.c1 })];
+      if (titleCell && titleCell.v) {
+        document.getElementById("reportTitle").textContent = String(titleCell.v);
+      }
+
+      let theadHtml = "";
+      let tbodyHtml = "";
+      let activeNetwork = "";
+
+      for (let r = 0; r < rowsCount; r++) {
+        const absR = RANGE.r1 + r;
+        const rowCells = [];
+        let rowLabel = "";
+        let catLabel = "";
+
+        for (let c = 0; c < colsCount; c++) {
+          const absC = RANGE.c1 + c;
+          const cell = ws[XLSX.utils.encode_cell({ r: absR, c: absC })];
+          const valStr = cell && cell.v !== undefined && cell.v !== null ? String(cell.v).trim() : "";
+          if (c === 0 && valStr) {
+            activeNetwork = valStr;
+            rowLabel = valStr;
+          }
+          if (c === 1 && valStr) {
+            catLabel = valStr;
+          }
+          rowCells.push({ c, cell });
+        }
+
+        if (r >= 2) {
+          const rowNet = rowLabel || activeNetwork;
+          if (netFilter && rowNet !== netFilter) continue;
+          if (catFilter && catLabel !== catFilter) continue;
+        }
+
+        const lowNet = (rowLabel || activeNetwork).toLowerCase();
+        const lowCat = catLabel.toLowerCase();
+
+        let trClass = "";
+        if (r === 0) trClass = "title-row";
+        else if (r === 1) trClass = "header-row";
+        else if (lowNet.includes("monthly total") && lowCat === "total") trClass = "grand-total";
+        else if (lowNet.includes("monthly total")) trClass = "monthly-sub";
+        else if (lowCat.startsWith("total ")) trClass = "subtotal";
+
+        const cellsHtml = rowCells.map(({ c, cell }) => {
+          if (!isFiltered && skipSet.has(`${r},${c}`)) return "";
+          const span = !isFiltered ? spanMap.get(`${r},${c}`) : null;
+          const spanAttr = span
+            ? `${span.rowspan > 1 ? ` rowspan="${span.rowspan}"` : ""}${span.colspan > 1 ? ` colspan="${span.colspan}"` : ""}`
+            : "";
+
+          if (r <= 1) {
+            return `<th${spanAttr}>${cell && cell.v != null ? cell.v : ""}</th>`;
+          }
+
+          const isPct = pctCols.has(c) || Boolean(cell && cell.z && String(cell.z).includes("%"));
+          let text = formatCellValue(cell, isPct);
+
+          if (isFiltered && c === 0 && !text) {
+            text = activeNetwork;
+          }
+
+          if (isPct && cell && typeof cell.v === "number") {
+            const width = percentBarWidth(cell);
+            return `
+              <td class="bar-cell"${spanAttr}>
+                <div class="bar-fill" style="width:${width}%"></div>
+                <span class="bar-text">${text}</span>
+              </td>
+            `;
+          }
+
+          const alignClass = c === 0 ? "net-name" : (cell && cell.t === "n" ? "num" : "txt");
+          return `<td class="${alignClass}"${spanAttr}>${text}</td>`;
+        }).join("");
+
+        if (r <= 1) theadHtml += `<tr class="${trClass}">${cellsHtml}</tr>`;
+        else tbodyHtml += `<tr class="${trClass}">${cellsHtml}</tr>`;
+      }
+
+      document.getElementById("tableHead").innerHTML = theadHtml;
+      document.getElementById("tableBody").innerHTML = tbodyHtml;
+
+      renderCharts(ws, netFilter, catFilter);
+    }
+
+    function applyFilters() {
+      if (!sheetContext) return;
+      const netVal = document.getElementById("networkFilter").value;
+      const catVal = document.getElementById("categoryFilter").value;
+      renderRange(sheetContext, netVal, catVal);
+    }
+
+    async function loadRange() {
+      const errorBanner = document.getElementById("errorBanner");
+      try {
+        const res = await fetch(`${encodeURI(EXCEL_FILE)}?t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) throw new Error(`Could not fetch "${EXCEL_FILE}" (HTTP ${res.status}).`);
+
+        const buf = await res.arrayBuffer();
+        const wb = XLSX.read(buf, { type: "array", cellNF: true, cellStyles: true });
+        if (!wb.SheetNames.includes(SHEET_NAME)) {
+          throw new Error(`Sheet "${SHEET_NAME}" not found.`);
+        }
+
+        const ws = wb.Sheets[SHEET_NAME];
+        const { spanMap, skipSet } = buildMergeMaps(ws["!merges"] || []);
+        sheetContext = { ws, spanMap, skipSet };
+
+        errorBanner.style.display = "none";
+        errorBanner.textContent = "";
+
+        populateFilters(ws);
+        renderRange(sheetContext);
+      } catch (err) {
+        errorBanner.style.display = "block";
+        errorBanner.textContent = `Error: ${err.message}`;
+      }
+    }
+
+    document.getElementById("networkFilter").addEventListener("change", applyFilters);
+    document.getElementById("categoryFilter").addEventListener("change", applyFilters);
+
+    loadRange();
+  </script>
+</body>
+</html>
