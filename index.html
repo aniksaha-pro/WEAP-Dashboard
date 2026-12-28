@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>WEAP Sales &amp; Collections: Target-Achievement Analysis</title>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <style>
     :root {
       --header-bg: #2f3b49;
@@ -61,18 +62,42 @@
       font-size: 0.85rem;
     }
     .btn:hover { background: #1d4ed8; }
-    .status-bar {
-      padding: 8px 20px;
-      background: #e2e8f0;
-      font-size: 0.85rem;
-      display: flex;
-      justify-content: flex-end;
-      align-items: center;
-    }
-    .status-bar.error {
+    .error-bar {
+      display: none;
+      padding: 10px 20px;
       background: #fee2e2;
       color: #991b1b;
-      justify-content: space-between;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+    .error-bar.show { display: block; }
+    .charts-section {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 14px;
+      padding: 16px 20px 6px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+    }
+    .chart-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px 14px;
+      min-height: 290px;
+      display: flex;
+      flex-direction: column;
+    }
+    .chart-card h2 {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--header-bg);
+      margin-bottom: 8px;
+    }
+    .chart-canvas-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 230px;
     }
     .table-wrap { overflow-x: auto; padding: 14px 20px 22px; }
     table {
@@ -118,7 +143,7 @@
     .bar-text { position: relative; z-index: 1; }
     @media print {
       body { padding: 0; background: #fff; }
-      .controls, .status-bar { display: none !important; }
+      .controls, .error-bar { display: none !important; }
       .container { box-shadow: none; }
     }
   </style>
@@ -138,10 +163,22 @@
       </div>
     </div>
 
-    <div class="status-bar" id="statusBar">
-      <span id="statusText"></span>
-      <span id="lastUpdated"></span>
-    </div>
+    <div class="error-bar" id="errorBar"></div>
+
+    <section class="charts-section" aria-label="Report Charts">
+      <div class="chart-card">
+        <h2>Target vs. Achievement vs. Collection</h2>
+        <div class="chart-canvas-wrap"><canvas id="amountsChart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <h2>Achievement % vs. Collection %</h2>
+        <div class="chart-canvas-wrap"><canvas id="ratesChart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <h2>Total Balance by Segment</h2>
+        <div class="chart-canvas-wrap"><canvas id="balanceChart"></canvas></div>
+      </div>
+    </section>
 
     <div class="table-wrap">
       <table id="reportTable">
@@ -158,6 +195,20 @@
     const RANGE = { r1: 0, c1: 0, r2: 33, c2: 10 }; // 0-indexed: A1:K34
 
     let sheetContext = null;
+    const charts = { amounts: null, rates: null, balance: null };
+
+    function toNum(cell) {
+      if (!cell || cell.v === null || cell.v === undefined || cell.v === "") return null;
+      if (typeof cell.v === "number" && Number.isFinite(cell.v)) return cell.v;
+      const parsed = Number(String(cell.v).replace(/,/g, "").trim());
+      return Number.isFinite(parsed) ? parsed : null;
+    }
+
+    function toPctValue(cell) {
+      const n = toNum(cell);
+      if (n === null) return null;
+      return Math.abs(n) <= 2.5 ? n * 100 : n;
+    }
 
     function formatCellValue(cell, isPctCol) {
       if (!cell || cell.v === null || cell.v === undefined || cell.v === "") return "";
@@ -181,8 +232,8 @@
     }
 
     function percentBarWidth(cell) {
-      if (!cell || typeof cell.v !== "number") return 0;
-      const pct = Math.abs(cell.v) <= 2.5 ? cell.v * 100 : cell.v;
+      const pct = toPctValue(cell);
+      if (pct === null) return 0;
       return Math.max(0, Math.min(100, pct));
     }
 
@@ -194,191 +245,4 @@
         if (m.e.r < RANGE.r1 || m.s.r > RANGE.r2 || m.e.c < RANGE.c1 || m.s.c > RANGE.c2) continue;
         const sr = Math.max(m.s.r, RANGE.r1) - RANGE.r1;
         const sc = Math.max(m.s.c, RANGE.c1) - RANGE.c1;
-        const er = Math.min(m.e.r, RANGE.r2) - RANGE.r1;
-        const ec = Math.min(m.e.c, RANGE.c2) - RANGE.c1;
-
-        spanMap.set(`${sr},${sc}`, { rowspan: er - sr + 1, colspan: ec - sc + 1 });
-        for (let r = sr; r <= er; r++) {
-          for (let c = sc; c <= ec; c++) {
-            if (r !== sr || c !== sc) skipSet.add(`${r},${c}`);
-          }
-        }
-      }
-      return { spanMap, skipSet };
-    }
-
-    function populateFilters(ws) {
-      const networks = new Set();
-      const categories = new Set();
-      let lastNetwork = "";
-
-      for (let r = 2; r <= RANGE.r2 - RANGE.r1; r++) {
-        const absR = RANGE.r1 + r;
-        const netCell = ws[XLSX.utils.encode_cell({ r: absR, c: RANGE.c1 })];
-        const catCell = ws[XLSX.utils.encode_cell({ r: absR, c: RANGE.c1 + 1 })];
-
-        const netVal = netCell && netCell.v != null ? String(netCell.v).trim() : "";
-        const catVal = catCell && catCell.v != null ? String(catCell.v).trim() : "";
-
-        if (netVal) {
-          lastNetwork = netVal;
-          networks.add(netVal);
-        }
-        if (catVal) {
-          categories.add(catVal);
-        }
-      }
-
-      const netSelect = document.getElementById("networkFilter");
-      const catSelect = document.getElementById("categoryFilter");
-
-      netSelect.innerHTML = `<option value="">All Networks</option>` +
-        Array.from(networks).map(n => `<option value="${n.replace(/"/g, "&quot;")}">${n}</option>`).join("");
-
-      catSelect.innerHTML = `<option value="">All Product Categories</option>` +
-        Array.from(categories).map(c => `<option value="${c.replace(/"/g, "&quot;")}">${c}</option>`).join("");
-    }
-
-    function renderRange(ctx, netFilter = "", catFilter = "") {
-      const { ws, spanMap, skipSet } = ctx;
-      const isFiltered = Boolean(netFilter || catFilter);
-      const rowsCount = RANGE.r2 - RANGE.r1 + 1;
-      const colsCount = RANGE.c2 - RANGE.c1 + 1;
-
-      const headerRowIdx = 1; // Row 2 (A2:K2)
-      const pctCols = new Set();
-      for (let c = 0; c < colsCount; c++) {
-        const hdrCell = ws[XLSX.utils.encode_cell({ r: RANGE.r1 + headerRowIdx, c: RANGE.c1 + c })];
-        if (hdrCell && String(hdrCell.v || "").includes("%")) pctCols.add(c);
-      }
-
-      const titleCell = ws[XLSX.utils.encode_cell({ r: RANGE.r1, c: RANGE.c1 })];
-      if (titleCell && titleCell.v) {
-        document.getElementById("reportTitle").textContent = String(titleCell.v);
-      }
-
-      let theadHtml = "";
-      let tbodyHtml = "";
-      let activeNetwork = "";
-
-      for (let r = 0; r < rowsCount; r++) {
-        const absR = RANGE.r1 + r;
-        const rowCells = [];
-        let rowLabel = "";
-        let catLabel = "";
-
-        for (let c = 0; c < colsCount; c++) {
-          const absC = RANGE.c1 + c;
-          const cell = ws[XLSX.utils.encode_cell({ r: absR, c: absC })];
-          const valStr = cell && cell.v !== undefined && cell.v !== null ? String(cell.v).trim() : "";
-          if (c === 0 && valStr) {
-            activeNetwork = valStr;
-            rowLabel = valStr;
-          }
-          if (c === 1 && valStr) {
-            catLabel = valStr;
-          }
-          rowCells.push({ c, cell });
-        }
-
-        if (r >= 2) {
-          const rowNet = rowLabel || activeNetwork;
-          if (netFilter && rowNet !== netFilter) continue;
-          if (catFilter && catLabel !== catFilter) continue;
-        }
-
-        const lowNet = (rowLabel || activeNetwork).toLowerCase();
-        const lowCat = catLabel.toLowerCase();
-
-        let trClass = "";
-        if (r === 0) trClass = "title-row";
-        else if (r === 1) trClass = "header-row";
-        else if (lowNet.includes("monthly total") && lowCat === "total") trClass = "grand-total";
-        else if (lowNet.includes("monthly total")) trClass = "monthly-sub";
-        else if (lowCat.startsWith("total ")) trClass = "subtotal";
-
-        const cellsHtml = rowCells.map(({ c, cell }) => {
-          // When unfiltered, respect Excel merges; when filtered, show repeated network name on each row
-          if (!isFiltered && skipSet.has(`${r},${c}`)) return "";
-          const span = !isFiltered ? spanMap.get(`${r},${c}`) : null;
-          const spanAttr = span
-            ? `${span.rowspan > 1 ? ` rowspan="${span.rowspan}"` : ""}${span.colspan > 1 ? ` colspan="${span.colspan}"` : ""}`
-            : "";
-
-          if (r <= 1) {
-            return `<th${spanAttr}>${cell && cell.v != null ? cell.v : ""}</th>`;
-          }
-
-          const isPct = pctCols.has(c) || Boolean(cell && cell.z && String(cell.z).includes("%"));
-          let text = formatCellValue(cell, isPct);
-
-          // If filtering hides the merged top row, fill in the active Network Name on column A
-          if (isFiltered && c === 0 && !text) {
-            text = activeNetwork;
-          }
-
-          if (isPct && cell && typeof cell.v === "number") {
-            const width = percentBarWidth(cell);
-            return `
-              <td class="bar-cell"${spanAttr}>
-                <div class="bar-fill" style="width:${width}%"></div>
-                <span class="bar-text">${text}</span>
-              </td>
-            `;
-          }
-
-          const alignClass = c === 0 ? "net-name" : (cell && cell.t === "n" ? "num" : "txt");
-          return `<td class="${alignClass}"${spanAttr}>${text}</td>`;
-        }).join("");
-
-        if (r <= 1) theadHtml += `<tr class="${trClass}">${cellsHtml}</tr>`;
-        else tbodyHtml += `<tr class="${trClass}">${cellsHtml}</tr>`;
-      }
-
-      document.getElementById("tableHead").innerHTML = theadHtml;
-      document.getElementById("tableBody").innerHTML = tbodyHtml;
-    }
-
-    function applyFilters() {
-      if (!sheetContext) return;
-      const netVal = document.getElementById("networkFilter").value;
-      const catVal = document.getElementById("categoryFilter").value;
-      renderRange(sheetContext, netVal, catVal);
-    }
-
-    async function loadRange() {
-      const statusBar = document.getElementById("statusBar");
-      const statusText = document.getElementById("statusText");
-      try {
-        const res = await fetch(`${encodeURI(EXCEL_FILE)}?t=${Date.now()}`, { cache: "no-store" });
-        if (!res.ok) throw new Error(`Could not fetch "${EXCEL_FILE}" (HTTP ${res.status}).`);
-
-        const buf = await res.arrayBuffer();
-        const wb = XLSX.read(buf, { type: "array", cellNF: true, cellStyles: true });
-        if (!wb.SheetNames.includes(SHEET_NAME)) {
-          throw new Error(`Sheet "${SHEET_NAME}" not found.`);
-        }
-
-        const ws = wb.Sheets[SHEET_NAME];
-        const { spanMap, skipSet } = buildMergeMaps(ws["!merges"] || []);
-        sheetContext = { ws, spanMap, skipSet };
-
-        statusBar.classList.remove("error");
-        statusText.textContent = "";
-        document.getElementById("lastUpdated").textContent = `Refreshed: ${new Date().toLocaleString()}`;
-
-        populateFilters(ws);
-        renderRange(sheetContext);
-      } catch (err) {
-        statusBar.classList.add("error");
-        statusText.textContent = `Error: ${err.message}`;
-      }
-    }
-
-    document.getElementById("networkFilter").addEventListener("change", applyFilters);
-    document.getElementById("categoryFilter").addEventListener("change", applyFilters);
-
-    loadRange();
-  </script>
-</body>
-</html>
+        const er = Math.min(m.e.r, RANGE.r2) - RANGE
