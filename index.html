@@ -3,79 +3,125 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>WHIPLC-WEAP DASHBOARD</title>
+  <title>WEAP DASHBOARD</title>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://code.highcharts.com/highcharts.js"></script>
+  <script src="https://code.highcharts.com/highcharts-3d.js"></script>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
   <style>
     :root {
-      --header-bg: #2f3b49;
+      --header-bg: #1e293b;
+      --toolbar-bg: #334155;
       --subhead-bg: #3b4b5c;
       --border: #cbd5e1;
-      --text: #1e293b;
+      --text: #0f172a;
+      --muted: #475569;
       --peach: #fce4d6;
       --blue-gray: #b4c6e7;
       --blue-dark: #8ea9db;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
     }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
+
     body {
-      font-family: "Segoe UI", Arial, sans-serif;
-      background: #f1f5f9;
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+      background: linear-gradient(135deg, #e2e8f0 0%, #f1f5f9 100%);
       color: var(--text);
-      padding: 16px;
+      padding: 12px;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
     }
+
     .container {
-      max-width: 1440px;
+      max-width: 1460px;
       margin: 0 auto;
-      background: #fff;
-      border-radius: 8px;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+      background: #ffffff;
+      border-radius: 10px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.12);
       overflow: hidden;
+      border: 1px solid #cbd5e1;
     }
-    .topbar {
-      background: var(--header-bg);
-      color: #fff;
-      padding: 16px 20px;
+
+    /* Centered Title Bar */
+    .titlebar {
+      background: linear-gradient(90deg, #1e293b 0%, #2f3b49 50%, #1e293b 100%);
+      color: #ffffff;
+      padding: 14px 16px 10px;
+      text-align: center;
+    }
+    .titlebar h1 {
+      font-size: clamp(1.2rem, 2.2vw, 1.65rem);
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    /* Flush Toolbar directly under Title Bar (no gap) */
+    .toolbar {
+      background: var(--toolbar-bg);
+      padding: 8px 14px;
       display: flex;
       flex-wrap: wrap;
-      justify-content: space-between;
+      justify-content: center;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
     }
-    .topbar h1 { font-size: 1.2rem; font-weight: 700; }
-    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .controls select {
-      padding: 6px 10px;
-      border-radius: 4px;
+    .toolbar select {
+      padding: 7px 12px;
+      border-radius: 5px;
       border: 1px solid #64748b;
-      font-size: 0.88rem;
-      background: #fff;
+      font-size: 0.86rem;
+      background: #ffffff;
       color: var(--text);
-      min-width: 170px;
+      min-width: 180px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .toolbar select:focus {
+      outline: none;
+      border-color: #60a5fa;
+      box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.35);
     }
     .btn {
-      background: #2563eb;
-      color: #fff;
+      background: var(--accent);
+      color: #ffffff;
       border: none;
-      padding: 6px 12px;
-      border-radius: 4px;
+      padding: 7px 16px;
+      border-radius: 5px;
       cursor: pointer;
-      font-size: 0.85rem;
+      font-size: 0.86rem;
+      font-weight: 600;
+      transition: background 0.2s, transform 0.1s;
     }
-    .btn:hover { background: #1d4ed8; }
+    .btn:hover { background: var(--accent-hover); }
+    .btn:active { transform: translateY(1px); }
+
     .error-banner {
-      display: none;
-      padding: 10px 20px;
+      padding: 10px 18px;
       background: #fee2e2;
       color: #991b1b;
       font-size: 0.88rem;
       border-bottom: 1px solid #fca5a5;
+      text-align: center;
+      font-weight: 600;
     }
-    .table-wrap { overflow-x: auto; padding: 14px 20px 18px; }
+
+    .table-wrap {
+      overflow-x: auto;
+      padding: 12px 16px 16px;
+      -webkit-overflow-scrolling: touch;
+    }
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.82rem;
+      font-size: 0.81rem;
       min-width: 960px;
+      background: #fff;
     }
     th, td {
       border: 1px solid #94a3b8;
@@ -84,11 +130,12 @@
       vertical-align: middle;
     }
     .title-row th {
-      background: var(--header-bg);
+      background: #2f3b49;
       color: #fff;
       text-align: center;
-      font-size: 1rem;
-      padding: 10px;
+      font-size: 0.96rem;
+      padding: 9px;
+      letter-spacing: 0.02em;
     }
     .header-row th {
       background: var(--subhead-bg);
@@ -96,13 +143,27 @@
       text-align: center;
       font-weight: 600;
     }
-    td.num { text-align: right; }
+    td.num { text-align: right; font-variant-numeric: tabular-nums; }
     td.txt { text-align: left; }
-    td.net-name { font-weight: 700; text-align: left; }
+    td.net-name {
+      font-weight: 700;
+      text-align: center;
+      vertical-align: middle;
+      background: #f8fafc;
+    }
     tr.subtotal td { background: var(--peach); font-weight: 700; }
+    tr.subtotal td.net-name { background: var(--peach); }
     tr.monthly-sub td { background: var(--blue-gray); font-weight: 700; }
+    tr.monthly-sub td.net-name { background: var(--blue-gray); }
     tr.grand-total td { background: var(--blue-dark); font-weight: 800; }
-    .bar-cell { position: relative; min-width: 76px; text-align: right; }
+    tr.grand-total td.net-name { background: var(--blue-dark); }
+
+    .bar-cell {
+      position: relative;
+      min-width: 78px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
     .bar-fill {
       position: absolute;
       left: 0;
@@ -110,101 +171,91 @@
       bottom: 2px;
       background: rgba(59, 130, 246, 0.25);
       z-index: 0;
+      border-radius: 1px;
     }
-    .bar-text { position: relative; z-index: 1; }
+    .bar-text { position: relative; z-index: 1; font-weight: 500; }
 
+    /* Charts Grid */
     .charts-section {
-      padding: 8px 20px 24px;
+      padding: 6px 16px 22px;
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
       gap: 16px;
     }
     .chart-card {
+      position: relative;
       background: #f8fafc;
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 14px 16px;
-    }
-    .chart-card h2 {
-      font-size: 0.98rem;
-      color: var(--header-bg);
-      margin-bottom: 10px;
-      font-weight: 700;
+      padding: 10px 10px 6px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+      overflow: hidden;
     }
     .chart-box {
-      position: relative;
-      height: 320px;
       width: 100%;
+      height: 360px;
+    }
+
+    @media (max-width: 640px) {
+      body { padding: 6px; }
+      .toolbar select, .btn { width: 100%; min-width: unset; }
+      .chart-box { height: 310px; }
     }
 
     @media print {
       body { padding: 0; background: #fff; }
-      .controls, .error-banner { display: none !important; }
-      .container { box-shadow: none; }
+      .toolbar, .error-banner { display: none !important; }
+      .container { box-shadow: none; border: none; }
       .chart-card { break-inside: avoid; }
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <div class="topbar">
-      <h1 id="reportTitle">WEAP DASHBOARD</h1>
-      <div class="controls">
-        <select id="networkFilter" aria-label="Filter by Network">
-          <option value="">All Networks</option>
-        </select>
-        <select id="categoryFilter" aria-label="Filter by Product Category">
-          <option value="">All Product Categories</option>
-        </select>
-        <button class="btn" onclick="window.print()">Print / Save PDF</button>
-      </div>
-    </div>
-
-    <div class="error-banner" id="errorBanner"></div>
-
-    <div class="table-wrap">
-      <table id="reportTable">
-        <thead id="tableHead"></thead>
-        <tbody id="tableBody"></tbody>
-      </table>
-    </div>
-
-    <section class="charts-section" aria-label="Report Charts">
-      <div class="chart-card">
-        <h2>Target vs. Achievement vs. Collection</h2>
-        <div class="chart-box">
-          <canvas id="volChart"></canvas>
-        </div>
-      </div>
-
-      <div class="chart-card">
-        <h2>Achievement % vs. Collection %</h2>
-        <div class="chart-box">
-          <canvas id="rateChart"></canvas>
-        </div>
-      </div>
-    </section>
-  </div>
+  <div id="root"></div>
 
   <script>
+    const e = React.createElement;
+    const { useState, useEffect, useMemo, useRef } = React;
+
     // Exact backend filename in the same GitHub folder; re-uploading with the same name replaces data
     const EXCEL_FILE = "Target Achivement - Analysis Report.xlsx";
     const SHEET_NAME = "WEAP WEB";
     const RANGE = { r1: 0, c1: 0, r2: 33, c2: 10 }; // 0-indexed: A1:K34
 
-    const CHART_NETWORK_MAP = new Map([
+    // 4 Core networks for the 3D Clustered Bar chart
+    const BAR_NETWORK_MAP = new Map([
       ["walton eap distributor", "EAPDN"],
       ["safe eap dealer", "SEAP"],
       ["weap b2b sales", "B2B"],
       ["robust dealer", "RDN"]
     ]);
-    const CHART_NETWORK_ORDER = ["EAPDN", "SEAP", "B2B", "RDN"];
+    const BAR_NETWORK_ORDER = ["EAPDN", "SEAP", "B2B", "RDN"];
 
-    let sheetContext = null;
-    let charts = { vol: null, rate: null };
+    // All 11 networks for the 3D Balance Pie chart
+    const PIE_NETWORK_MAP = new Map([
+      ["walton eap distributor", "EAPDN"],
+      ["safe eap dealer", "SEAP"],
+      ["weap b2b sales", "B2B"],
+      ["robust dealer", "RDN"],
+      ["global business development", "GBD"],
+      ["walton distributor", "WDN"],
+      ["walton plaza", "Plaza"],
+      ["walton electric solution", "ES"],
+      ["marcel distributor", "MDN"],
+      ["csd network", "CSD"],
+      ["others network", "Others"]
+    ]);
+    const PIE_NETWORK_ORDER = ["EAPDN", "SEAP", "B2B", "RDN", "GBD", "WDN", "Plaza", "ES", "MDN", "CSD", "Others"];
 
     function normalizeNetKey(name) {
       return String(name || "").trim().toLowerCase().replace(/\s+/g, " ");
+    }
+
+    function toNum(cell) {
+      if (!cell || cell.v === null || cell.v === undefined || cell.v === "") return 0;
+      if (typeof cell.v === "number") return Number.isFinite(cell.v) ? cell.v : 0;
+      const n = Number(String(cell.v).replace(/,/g, "").trim());
+      return Number.isFinite(n) ? n : 0;
     }
 
     function formatCellValue(cell, isPctCol) {
@@ -228,23 +279,15 @@
       return String(cell.v);
     }
 
+    function fmtNumPlain(v) {
+      const n = Math.round(Number(v) || 0);
+      return n < 0 ? `(${Math.abs(n).toLocaleString("en-US")})` : n.toLocaleString("en-US");
+    }
+
     function percentBarWidth(cell) {
       if (!cell || typeof cell.v !== "number") return 0;
       const pct = Math.abs(cell.v) <= 2.5 ? cell.v * 100 : cell.v;
       return Math.max(0, Math.min(100, pct));
-    }
-
-    function toNum(cell) {
-      if (!cell || cell.v === null || cell.v === undefined || cell.v === "") return 0;
-      if (typeof cell.v === "number") return Number.isFinite(cell.v) ? cell.v : 0;
-      const n = Number(String(cell.v).replace(/,/g, "").trim());
-      return Number.isFinite(n) ? n : 0;
-    }
-
-    function toPct(cell) {
-      const n = toNum(cell);
-      if (n === 0) return 0;
-      return Math.abs(n) <= 2.5 ? n * 100 : n;
     }
 
     function buildMergeMaps(merges = []) {
@@ -268,300 +311,401 @@
       return { spanMap, skipSet };
     }
 
-    function populateFilters(ws) {
-      const networks = new Set();
-      const categories = new Set();
-
-      for (let r = 2; r <= RANGE.r2 - RANGE.r1; r++) {
-        const absR = RANGE.r1 + r;
-        const netCell = ws[XLSX.utils.encode_cell({ r: absR, c: RANGE.c1 })];
-        const catCell = ws[XLSX.utils.encode_cell({ r: absR, c: RANGE.c1 + 1 })];
-
-        const netVal = netCell && netCell.v != null ? String(netCell.v).trim() : "";
-        const catVal = catCell && catCell.v != null ? String(catCell.v).trim() : "";
-
-        if (netVal && !netVal.toLowerCase().includes("monthly total")) networks.add(netVal);
-        if (catVal) categories.add(catVal);
-      }
-
-      const netSelect = document.getElementById("networkFilter");
-      const catSelect = document.getElementById("categoryFilter");
-
-      netSelect.innerHTML = `<option value="">All Networks</option>` +
-        Array.from(networks).map(n => `<option value="${n.replace(/"/g, "&quot;")}">${n}</option>`).join("");
-
-      catSelect.innerHTML = `<option value="">All Product Categories</option>` +
-        Array.from(categories).map(c => `<option value="${c.replace(/"/g, "&quot;")}">${c}</option>`).join("");
+    function compactNum(v) {
+      const abs = Math.abs(v);
+      const sign = v < 0 ? "-" : "";
+      if (abs >= 1e9) return `${sign}${(abs / 1e9).toFixed(1)}B`;
+      if (abs >= 1e6) return `${sign}${(abs / 1e6).toFixed(1)}M`;
+      if (abs >= 1e3) return `${sign}${(abs / 1e3).toFixed(0)}K`;
+      return `${sign}${abs.toFixed(0)}`;
     }
 
-    function extractChartSeries(ws, netFilter = "", catFilter = "") {
-      const rowsCount = RANGE.r2 - RANGE.r1 + 1;
-      const byCode = new Map();
-      let activeNetwork = "";
+    function WeapDashboard() {
+      const [sheetCtx, setSheetCtx] = useState(null);
+      const [errorMsg, setErrorMsg] = useState("");
+      const [netFilter, setNetFilter] = useState("");
+      const [catFilter, setCatFilter] = useState("");
 
-      for (let r = 2; r < rowsCount; r++) {
-        const absR = RANGE.r1 + r;
-        const netCell = ws[XLSX.utils.encode_cell({ r: absR, c: RANGE.c1 })];
-        const catCell = ws[XLSX.utils.encode_cell({ r: absR, c: RANGE.c1 + 1 })];
+      const barChartRef = useRef(null);
+      const pieChartRef = useRef(null);
+      const barInstance = useRef(null);
+      const pieInstance = useRef(null);
 
-        const rawNet = netCell && netCell.v != null ? String(netCell.v).trim() : "";
-        const rawCat = catCell && catCell.v != null ? String(catCell.v).trim() : "";
-        if (rawNet) activeNetwork = rawNet;
+      useEffect(() => {
+        async function loadExcel() {
+          try {
+            const res = await fetch(`${encodeURI(EXCEL_FILE)}?t=${Date.now()}`, { cache: "no-store" });
+            if (!res.ok) throw new Error(`Could not fetch "${EXCEL_FILE}" (HTTP ${res.status}).`);
+            const buf = await res.arrayBuffer();
+            const wb = XLSX.read(buf, { type: "array", cellNF: true, cellStyles: true });
+            if (!wb.SheetNames.includes(SHEET_NAME)) {
+              throw new Error(`Sheet "${SHEET_NAME}" not found.`);
+            }
+            const ws = wb.Sheets[SHEET_NAME];
+            const { spanMap, skipSet } = buildMergeMaps(ws["!merges"] || []);
+            setSheetCtx({ ws, spanMap, skipSet });
+            setErrorMsg("");
+          } catch (err) {
+            setErrorMsg(`Error: ${err.message}`);
+          }
+        }
+        loadExcel();
+      }, []);
 
-        const netName = rawNet || activeNetwork;
-        const code = CHART_NETWORK_MAP.get(normalizeNetKey(netName));
-        if (!code) continue;
-        if (netFilter && netName !== netFilter) continue;
-        if (catFilter && rawCat !== catFilter) continue;
+      const { networks, categories } = useMemo(() => {
+        if (!sheetCtx) return { networks: [], categories: [] };
+        const { ws } = sheetCtx;
+        const nets = new Set();
+        const cats = new Set();
+        for (let r = 2; r <= RANGE.r2 - RANGE.r1; r++) {
+          const absR = RANGE.r1 + r;
+          const nVal = ws[XLSX.utils.encode_cell({ r: absR, c: RANGE.c1 })]?.v;
+          const cVal = ws[XLSX.utils.encode_cell({ r: absR, c: RANGE.c1 + 1 })]?.v;
+          const nStr = nVal != null ? String(nVal).trim() : "";
+          const cStr = cVal != null ? String(cVal).trim() : "";
+          if (nStr && !nStr.toLowerCase().includes("monthly total")) nets.add(nStr);
+          if (cStr) cats.add(cStr);
+        }
+        return { networks: Array.from(nets), categories: Array.from(cats) };
+      }, [sheetCtx]);
 
-        const isSubtotal = rawCat.toLowerCase().startsWith("total ");
-        if (!catFilter && !isSubtotal && rawCat !== "") {
-          if (byCode.has(code) && byCode.get(code).hasSubtotal) continue;
+      const chartData = useMemo(() => {
+        if (!sheetCtx) return { barSeries: [], pieSeries: [] };
+        const { ws } = sheetCtx;
+        const rowsCount = RANGE.r2 - RANGE.r1 + 1;
+
+        const barMap = new Map();
+        const pieMap = new Map();
+        let activeNet = "";
+
+        for (let r = 2; r < rowsCount; r++) {
+          const absR = RANGE.r1 + r;
+          const rawNet = ws[XLSX.utils.encode_cell({ r: absR, c: RANGE.c1 })]?.v;
+          const rawCat = ws[XLSX.utils.encode_cell({ r: absR, c: RANGE.c1 + 1 })]?.v;
+          const netStr = rawNet != null ? String(rawNet).trim() : "";
+          const catStr = rawCat != null ? String(rawCat).trim() : "";
+          if (netStr) activeNet = netStr;
+
+          const netName = netStr || activeNet;
+          if (!netName || netName.toLowerCase().includes("monthly total")) continue;
+          if (netFilter && netName !== netFilter) continue;
+          if (catFilter && catStr !== catFilter) continue;
+
+          const norm = normalizeNetKey(netName);
+          const isSubtotal = catStr.toLowerCase().startsWith("total ");
+
+          const target = toNum(ws[XLSX.utils.encode_cell({ r: absR, c: RANGE.c1 + 2 })]);
+          const achieve = toNum(ws[XLSX.utils.encode_cell({ r: absR, c: RANGE.c1 + 5 })]);
+          const collection = toNum(ws[XLSX.utils.encode_cell({ r: absR, c: RANGE.c1 + 8 })]);
+          const balance = toNum(ws[XLSX.utils.encode_cell({ r: absR, c: RANGE.c1 + 10 })]);
+
+          // Aggregate Bar chart (4 core networks)
+          const bCode = BAR_NETWORK_MAP.get(norm);
+          if (bCode) {
+            const entry = barMap.get(bCode) || { label: bCode, target: 0, achieve: 0, collection: 0, hasSub: false };
+            if (isSubtotal && !catFilter) {
+              entry.target = target; entry.achieve = achieve; entry.collection = collection; entry.hasSub = true;
+            } else if (!entry.hasSub) {
+              entry.target += target; entry.achieve += achieve; entry.collection += collection;
+            }
+            barMap.set(bCode, entry);
+          }
+
+          // Aggregate Pie chart (all 11 networks Balance)
+          const pCode = PIE_NETWORK_MAP.get(norm);
+          if (pCode) {
+            const entry = pieMap.get(pCode) || { label: pCode, balance: 0, hasSub: false };
+            if (isSubtotal && !catFilter) {
+              entry.balance = balance; entry.hasSub = true;
+            } else if (!entry.hasSub) {
+              entry.balance += balance;
+            }
+            pieMap.set(pCode, entry);
+          }
         }
 
-        const target = toNum(ws[XLSX.utils.encode_cell({ r: absR, c: RANGE.c1 + 2 })]);
-        const achieve = toNum(ws[XLSX.utils.encode_cell({ r: absR, c: RANGE.c1 + 5 })]);
-        const achPctCell = ws[XLSX.utils.encode_cell({ r: absR, c: RANGE.c1 + 6 })];
-        const collection = toNum(ws[XLSX.utils.encode_cell({ r: absR, c: RANGE.c1 + 8 })]);
-        const collPctCell = ws[XLSX.utils.encode_cell({ r: absR, c: RANGE.c1 + 9 })];
+        const barSeries = BAR_NETWORK_ORDER.filter(k => barMap.has(k)).map(k => barMap.get(k));
+        const pieSeries = PIE_NETWORK_ORDER.filter(k => pieMap.has(k)).map(k => pieMap.get(k));
+        return { barSeries, pieSeries };
+      }, [sheetCtx, netFilter, catFilter]);
 
-        const entry = byCode.get(code) || {
-          label: code,
-          target: 0,
-          achieve: 0,
-          collection: 0,
-          achPctSum: 0,
-          collPctSum: 0,
-          count: 0,
-          hasSubtotal: false
-        };
+      // Render Highcharts 3D charts whenever data changes
+      useEffect(() => {
+        if (!sheetCtx || !barChartRef.current || !pieChartRef.current) return;
 
-        if (isSubtotal && !catFilter) {
-          entry.target = target;
-          entry.achieve = achieve;
-          entry.collection = collection;
-          entry.achPctSum = toPct(achPctCell);
-          entry.collPctSum = toPct(collPctCell);
-          entry.count = 1;
-          entry.hasSubtotal = true;
-        } else if (!entry.hasSubtotal) {
-          entry.target += target;
-          entry.achieve += achieve;
-          entry.collection += collection;
-          entry.achPctSum += toPct(achPctCell);
-          entry.collPctSum += toPct(collPctCell);
-          entry.count += 1;
-        }
+        if (barInstance.current) barInstance.current.destroy();
+        if (pieInstance.current) pieInstance.current.destroy();
 
-        byCode.set(code, entry);
-      }
+        const { barSeries, pieSeries } = chartData;
 
-      return CHART_NETWORK_ORDER
-        .filter(code => byCode.has(code))
-        .map(code => {
-          const e = byCode.get(code);
-          return {
-            label: e.label,
-            target: e.target,
-            achieve: e.achieve,
-            collection: e.collection,
-            achPct: e.target > 0 ? (e.achieve / e.target) * 100 : (e.count ? e.achPctSum / e.count : 0),
-            collPct: e.achieve > 0 ? (e.collection / e.achieve) * 100 : (e.count ? e.collPctSum / e.count : 0)
-          };
+        // 1. 3D Clustered Bar Chart (Target & Achievement overlaid on same bar slot, Collection beside it)
+        barInstance.current = Highcharts.chart(barChartRef.current, {
+          chart: {
+            type: "column",
+            backgroundColor: "transparent",
+            spacingTop: 18,
+            options3d: {
+              enabled: true,
+              alpha: 12,
+              beta: 14,
+              depth: 50,
+              viewDistance: 25
+            }
+          },
+          title: {
+            text: "Target vs. Achievement vs. Collection",
+            align: "center",
+            floating: true,
+            y: 14,
+            style: { color: "#1e293b", fontSize: "15px", fontWeight: "700" }
+          },
+          xAxis: {
+            categories: barSeries.map(d => d.label),
+            labels: { style: { color: "#1e293b", fontWeight: "700", fontSize: "12px" } }
+          },
+          yAxis: {
+            title: { text: null },
+            labels: { formatter: function () { return compactNum(this.value); } }
+          },
+          tooltip: {
+            shared: true,
+            formatter: function () {
+              let s = `<b>${this.x}</b><br/>`;
+              this.points.forEach(pt => {
+                s += `<span style="color:${pt.color}">●</span> ${pt.series.name}: <b>${fmtNumPlain(pt.y)}</b><br/>`;
+              });
+              return s;
+            }
+          },
+          legend: {
+            align: "center",
+            verticalAlign: "bottom",
+            itemStyle: { color: "#1e293b", fontWeight: "600" }
+          },
+          plotOptions: {
+            column: {
+              grouping: false,
+              shadow: false,
+              borderWidth: 0,
+              depth: 32
+            }
+          },
+          credits: { enabled: false },
+          series: [
+            {
+              name: "Target",
+              color: "#94a3b8",
+              data: barSeries.map(d => d.target),
+              pointPadding: 0.25,
+              pointPlacement: -0.18
+            },
+            {
+              name: "Achievement",
+              color: "#2563eb",
+              data: barSeries.map(d => d.achieve),
+              pointPadding: 0.36,
+              pointPlacement: -0.18
+            },
+            {
+              name: "Collection",
+              color: "#0d9488",
+              data: barSeries.map(d => d.collection),
+              pointPadding: 0.3,
+              pointPlacement: 0.22
+            }
+          ]
         });
-    }
 
-    function renderCharts(ws, netFilter = "", catFilter = "") {
-      const series = extractChartSeries(ws, netFilter, catFilter);
-      const labels = series.map(s => s.label);
-
-      const compactNum = (v) => {
-        const abs = Math.abs(v);
-        const sign = v < 0 ? "-" : "";
-        if (abs >= 1e9) return `${sign}${(abs / 1e9).toFixed(1)}B`;
-        if (abs >= 1e6) return `${sign}${(abs / 1e6).toFixed(1)}M`;
-        if (abs >= 1e3) return `${sign}${(abs / 1e3).toFixed(0)}K`;
-        return `${sign}${abs.toFixed(0)}`;
-      };
-
-      Object.values(charts).forEach(ch => ch && ch.destroy());
-
-      charts.vol = new Chart(document.getElementById("volChart"), {
-        type: "bar",
-        data: {
-          labels,
-          datasets: [
-            { label: "Target", data: series.map(s => s.target), backgroundColor: "#64748b" },
-            { label: "Achievement", data: series.map(s => s.achieve), backgroundColor: "#2563eb" },
-            { label: "Collection", data: series.map(s => s.collection), backgroundColor: "#0d9488" }
+        // 2. 3D Pie Chart (Balance of All Networks)
+        const palette = [
+          "#1e40af", "#0d9488", "#d97706", "#7c3aed", "#dc2626",
+          "#0284c7", "#059669", "#ea580c", "#4f46e5", "#65a30d", "#64748b"
+        ];
+        pieInstance.current = Highcharts.chart(pieChartRef.current, {
+          chart: {
+            type: "pie",
+            backgroundColor: "transparent",
+            spacingTop: 18,
+            options3d: {
+              enabled: true,
+              alpha: 45,
+              beta: 0
+            }
+          },
+          title: {
+            text: "Total Balance by Network",
+            align: "center",
+            floating: true,
+            y: 14,
+            style: { color: "#1e293b", fontSize: "15px", fontWeight: "700" }
+          },
+          tooltip: {
+            formatter: function () {
+              return `<b>${this.point.name}</b>: ${fmtNumPlain(this.point.rawBalance)} (${this.percentage.toFixed(1)}% share of |balance|)`;
+            }
+          },
+          plotOptions: {
+            pie: {
+              allowPointSelect: true,
+              cursor: "pointer",
+              depth: 38,
+              dataLabels: {
+                enabled: true,
+                format: "{point.name}: {point.percentage:.1f}%",
+                style: { fontSize: "11px", fontWeight: "600", color: "#1e293b", textOutline: "none" }
+              }
+            }
+          },
+          credits: { enabled: false },
+          series: [
+            {
+              name: "Balance",
+              colors: palette,
+              data: pieSeries.map(d => ({
+                name: d.label,
+                y: Math.abs(d.balance),
+                rawBalance: d.balance
+              }))
+            }
           ]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          scales: {
-            y: { ticks: { callback: compactNum } }
-          }
-        }
-      });
+        });
 
-      charts.rate = new Chart(document.getElementById("rateChart"), {
-        type: "bar",
-        data: {
-          labels,
-          datasets: [
-            { label: "Achieve %", data: series.map(s => Number(s.achPct.toFixed(1))), backgroundColor: "#3b82f6" },
-            { label: "Collection %", data: series.map(s => Number(s.collPct.toFixed(1))), backgroundColor: "#f59e0b" }
-          ]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          scales: {
-            y: { ticks: { callback: v => `${v}%` } }
-          }
-        }
-      });
-    }
+        return () => {
+          if (barInstance.current) barInstance.current.destroy();
+          if (pieInstance.current) pieInstance.current.destroy();
+        };
+      }, [sheetCtx, chartData]);
 
-    function renderRange(ctx, netFilter = "", catFilter = "") {
-      const { ws, spanMap, skipSet } = ctx;
-      const isFiltered = Boolean(netFilter || catFilter);
-      const rowsCount = RANGE.r2 - RANGE.r1 + 1;
-      const colsCount = RANGE.c2 - RANGE.c1 + 1;
+      // Build table rows
+      const { headRows, bodyRows } = useMemo(() => {
+        if (!sheetCtx) return { headRows: [], bodyRows: [] };
+        const { ws, spanMap, skipSet } = sheetCtx;
+        const isFiltered = Boolean(netFilter || catFilter);
+        const rowsCount = RANGE.r2 - RANGE.r1 + 1;
+        const colsCount = RANGE.c2 - RANGE.c1 + 1;
 
-      const headerRowIdx = 1; // Row 2 (A2:K2)
-      const pctCols = new Set();
-      for (let c = 0; c < colsCount; c++) {
-        const hdrCell = ws[XLSX.utils.encode_cell({ r: RANGE.r1 + headerRowIdx, c: RANGE.c1 + c })];
-        if (hdrCell && String(hdrCell.v || "").includes("%")) pctCols.add(c);
-      }
-
-      const titleCell = ws[XLSX.utils.encode_cell({ r: RANGE.r1, c: RANGE.c1 })];
-      if (titleCell && titleCell.v) {
-        document.getElementById("reportTitle").textContent = String(titleCell.v);
-      }
-
-      let theadHtml = "";
-      let tbodyHtml = "";
-      let activeNetwork = "";
-
-      for (let r = 0; r < rowsCount; r++) {
-        const absR = RANGE.r1 + r;
-        const rowCells = [];
-        let rowLabel = "";
-        let catLabel = "";
-
+        const pctCols = new Set();
         for (let c = 0; c < colsCount; c++) {
-          const absC = RANGE.c1 + c;
-          const cell = ws[XLSX.utils.encode_cell({ r: absR, c: absC })];
-          const valStr = cell && cell.v !== undefined && cell.v !== null ? String(cell.v).trim() : "";
-          if (c === 0 && valStr) {
-            activeNetwork = valStr;
-            rowLabel = valStr;
-          }
-          if (c === 1 && valStr) {
-            catLabel = valStr;
-          }
-          rowCells.push({ c, cell });
+          const hdrCell = ws[XLSX.utils.encode_cell({ r: RANGE.r1 + 1, c: RANGE.c1 + c })];
+          if (hdrCell && String(hdrCell.v || "").includes("%")) pctCols.add(c);
         }
 
-        if (r >= 2) {
-          const rowNet = rowLabel || activeNetwork;
-          if (netFilter && rowNet !== netFilter) continue;
-          if (catFilter && catLabel !== catFilter) continue;
+        const hRows = [];
+        const bRows = [];
+        let activeNetwork = "";
+
+        for (let r = 0; r < rowsCount; r++) {
+          const absR = RANGE.r1 + r;
+          const rowCells = [];
+          let rowLabel = "";
+          let catLabel = "";
+
+          for (let c = 0; c < colsCount; c++) {
+            const absC = RANGE.c1 + c;
+            const cell = ws[XLSX.utils.encode_cell({ r: absR, c: absC })];
+            const valStr = cell && cell.v != null ? String(cell.v).trim() : "";
+            if (c === 0 && valStr) { activeNetwork = valStr; rowLabel = valStr; }
+            if (c === 1 && valStr) catLabel = valStr;
+            rowCells.push({ c, cell });
+          }
+
+          if (r >= 2) {
+            const rowNet = rowLabel || activeNetwork;
+            if (netFilter && rowNet !== netFilter) continue;
+            if (catFilter && catLabel !== catFilter) continue;
+          }
+
+          const lowNet = (rowLabel || activeNetwork).toLowerCase();
+          const lowCat = catLabel.toLowerCase();
+          let trClass = "";
+          if (r === 0) trClass = "title-row";
+          else if (r === 1) trClass = "header-row";
+          else if (lowNet.includes("monthly total") && lowCat === "total") trClass = "grand-total";
+          else if (lowNet.includes("monthly total")) trClass = "monthly-sub";
+          else if (lowCat.startsWith("total ")) trClass = "subtotal";
+
+          const tds = [];
+          for (const { c, cell } of rowCells) {
+            if (!isFiltered && skipSet.has(`${r},${c}`)) continue;
+            const span = !isFiltered ? spanMap.get(`${r},${c}`) : null;
+            const props = { key: c };
+            if (span && span.rowspan > 1) props.rowSpan = span.rowspan;
+            if (span && span.colspan > 1) props.colSpan = span.colspan;
+
+            if (r <= 1) {
+              tds.push(e("th", props, cell && cell.v != null ? String(cell.v) : ""));
+              continue;
+            }
+
+            const isPct = pctCols.has(c) || Boolean(cell && cell.z && String(cell.z).includes("%"));
+            let text = formatCellValue(cell, isPct);
+            if (isFiltered && c === 0 && !text) text = activeNetwork;
+
+            if (isPct && cell && typeof cell.v === "number") {
+              const w = percentBarWidth(cell);
+              tds.push(
+                e("td", { ...props, className: "bar-cell" },
+                  e("div", { className: "bar-fill", style: { width: `${w}%` } }),
+                  e("span", { className: "bar-text" }, text)
+                )
+              );
+            } else {
+              const cls = c === 0 ? "net-name" : (cell && cell.t === "n" ? "num" : "txt");
+              tds.push(e("td", { ...props, className: cls }, text));
+            }
+          }
+
+          const tr = e("tr", { key: r, className: trClass }, tds);
+          if (r <= 1) hRows.push(tr);
+          else bRows.push(tr);
         }
 
-        const lowNet = (rowLabel || activeNetwork).toLowerCase();
-        const lowCat = catLabel.toLowerCase();
+        return { headRows: hRows, bodyRows: bRows };
+      }, [sheetCtx, netFilter, catFilter]);
 
-        let trClass = "";
-        if (r === 0) trClass = "title-row";
-        else if (r === 1) trClass = "header-row";
-        else if (lowNet.includes("monthly total") && lowCat === "total") trClass = "grand-total";
-        else if (lowNet.includes("monthly total")) trClass = "monthly-sub";
-        else if (lowCat.startsWith("total ")) trClass = "subtotal";
-
-        const cellsHtml = rowCells.map(({ c, cell }) => {
-          if (!isFiltered && skipSet.has(`${r},${c}`)) return "";
-          const span = !isFiltered ? spanMap.get(`${r},${c}`) : null;
-          const spanAttr = span
-            ? `${span.rowspan > 1 ? ` rowspan="${span.rowspan}"` : ""}${span.colspan > 1 ? ` colspan="${span.colspan}"` : ""}`
-            : "";
-
-          if (r <= 1) {
-            return `<th${spanAttr}>${cell && cell.v != null ? cell.v : ""}</th>`;
-          }
-
-          const isPct = pctCols.has(c) || Boolean(cell && cell.z && String(cell.z).includes("%"));
-          let text = formatCellValue(cell, isPct);
-
-          if (isFiltered && c === 0 && !text) {
-            text = activeNetwork;
-          }
-
-          if (isPct && cell && typeof cell.v === "number") {
-            const width = percentBarWidth(cell);
-            return `
-              <td class="bar-cell"${spanAttr}>
-                <div class="bar-fill" style="width:${width}%"></div>
-                <span class="bar-text">${text}</span>
-              </td>
-            `;
-          }
-
-          const alignClass = c === 0 ? "net-name" : (cell && cell.t === "n" ? "num" : "txt");
-          return `<td class="${alignClass}"${spanAttr}>${text}</td>`;
-        }).join("");
-
-        if (r <= 1) theadHtml += `<tr class="${trClass}">${cellsHtml}</tr>`;
-        else tbodyHtml += `<tr class="${trClass}">${cellsHtml}</tr>`;
-      }
-
-      document.getElementById("tableHead").innerHTML = theadHtml;
-      document.getElementById("tableBody").innerHTML = tbodyHtml;
-
-      renderCharts(ws, netFilter, catFilter);
+      return e("div", { className: "container" },
+        e("div", { className: "titlebar" },
+          e("h1", { id: "reportTitle" }, "WEAP DASHBOARD")
+        ),
+        e("div", { className: "toolbar" },
+          e("select", {
+            "aria-label": "Filter by Network",
+            value: netFilter,
+            onChange: ev => setNetFilter(ev.target.value)
+          },
+            e("option", { value: "" }, "All Networks"),
+            networks.map(n => e("option", { key: n, value: n }, n))
+          ),
+          e("select", {
+            "aria-label": "Filter by Product Category",
+            value: catFilter,
+            onChange: ev => setCatFilter(ev.target.value)
+          },
+            e("option", { value: "" }, "All Product Categories"),
+            categories.map(c => e("option", { key: c, value: c }, c))
+          ),
+          e("button", { className: "btn", onClick: () => window.print() }, "Print / Save PDF")
+        ),
+        errorMsg && e("div", { className: "error-banner" }, errorMsg),
+        e("div", { className: "table-wrap" },
+          e("table", { id: "reportTable" },
+            e("thead", null, headRows),
+            e("tbody", null, bodyRows)
+          )
+        ),
+        e("section", { className: "charts-section", "aria-label": "Report Charts" },
+          e("div", { className: "chart-card" },
+            e("div", { className: "chart-box", ref: barChartRef })
+          ),
+          e("div", { className: "chart-card" },
+            e("div", { className: "chart-box", ref: pieChartRef })
+          )
+        )
+      );
     }
 
-    function applyFilters() {
-      if (!sheetContext) return;
-      const netVal = document.getElementById("networkFilter").value;
-      const catVal = document.getElementById("categoryFilter").value;
-      renderRange(sheetContext, netVal, catVal);
-    }
-
-    async function loadRange() {
-      const errorBanner = document.getElementById("errorBanner");
-      try {
-        const res = await fetch(`${encodeURI(EXCEL_FILE)}?t=${Date.now()}`, { cache: "no-store" });
-        if (!res.ok) throw new Error(`Could not fetch "${EXCEL_FILE}" (HTTP ${res.status}).`);
-
-        const buf = await res.arrayBuffer();
-        const wb = XLSX.read(buf, { type: "array", cellNF: true, cellStyles: true });
-        if (!wb.SheetNames.includes(SHEET_NAME)) {
-          throw new Error(`Sheet "${SHEET_NAME}" not found.`);
-        }
-
-        const ws = wb.Sheets[SHEET_NAME];
-        const { spanMap, skipSet } = buildMergeMaps(ws["!merges"] || []);
-        sheetContext = { ws, spanMap, skipSet };
-
-        errorBanner.style.display = "none";
-        errorBanner.textContent = "";
-
-        populateFilters(ws);
-        renderRange(sheetContext);
-      } catch (err) {
-        errorBanner.style.display = "block";
-        errorBanner.textContent = `Error: ${err.message}`;
-      }
-    }
-
-    document.getElementById("networkFilter").addEventListener("change", applyFilters);
-    document.getElementById("categoryFilter").addEventListener("change", applyFilters);
-
-    loadRange();
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(e(WeapDashboard));
   </script>
 </body>
 </html>
