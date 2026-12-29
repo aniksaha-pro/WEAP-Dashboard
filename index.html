@@ -8,7 +8,7 @@
     id="faviconLink"
     rel="icon"
     type="image/svg+xml"
-    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2323389c'/%3E%3Cstop offset='100%25' stop-color='%2316246b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='6' y='6' width='116' height='116' rx='18' fill='url(%23bg)'/%3E%3Cpath d='M24 44h15l17 24 15-17-9-9h15l18 18-12 18-16-12-13 18h-14L24 44zm56 0h22c6 0 10 4 10 9 0 9-12 19-25 22l-3-13c7-2 12-6 12-9H80V44z' fill='%23ffffff'/%3E%3C/svg%3E"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='22' fill='%23ffffff'/%3E%3Cpath d='M14 44h16l20 30 16-20-10-10h16l21 21-13 21-18-14-14 21H28L14 44zm68 0h22c7 0 12 5 12 11 0 11-14 23-30 27l-4-16c8-2 14-7 14-11H82V44z' fill='%231d3596'/%3E%3Cpath d='M48 56l14-16 14 14-12 30-16-28z' fill='%23e11d2a'/%3E%3C/svg%3E"
   />
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
   <script src="https://code.highcharts.com/highcharts.js"></script>
@@ -34,18 +34,18 @@
       font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
       background: radial-gradient(circle at top, #dbeafe 0%, #f1f5f9 55%, #e2e8f0 100%);
       color: var(--text);
-      padding: clamp(6px, 1.5vw, 16px);
+      padding: clamp(6px, 1.4vw, 14px);
       min-height: 100vh;
       -webkit-font-smoothing: antialiased;
     }
 
     @keyframes fadeSlideUp {
-      from { opacity: 0; transform: translateY(12px); }
+      from { opacity: 0; transform: translateY(10px); }
       to { opacity: 1; transform: translateY(0); }
     }
 
     @keyframes rowReveal {
-      from { opacity: 0; transform: translateX(-6px); }
+      from { opacity: 0; transform: translateX(-5px); }
       to { opacity: 1; transform: translateX(0); }
     }
 
@@ -54,49 +54,48 @@
       to { transform: scaleX(1); }
     }
 
-    @keyframes pulseGlow {
-      0%, 100% { box-shadow: 0 2px 10px rgba(37, 99, 235, 0.25); }
-      50% { box-shadow: 0 4px 18px rgba(37, 99, 235, 0.45); }
-    }
-
     .container {
       max-width: 1480px;
       margin: 0 auto;
       background: #ffffff;
-      border-radius: 14px;
-      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.14);
+      border-radius: 12px;
+      box-shadow: 0 18px 42px rgba(15, 23, 42, 0.14);
       overflow: hidden;
       border: 1px solid rgba(148, 163, 184, 0.45);
       animation: fadeSlideUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
 
+    /* Title Bar with Walton Logos on Far Left & Far Right */
     .titlebar {
       background: linear-gradient(135deg, #0b1120 0%, #1e293b 50%, #0b1120 100%);
       color: #ffffff;
-      padding: 14px 18px 12px;
-      display: flex;
-      justify-content: center;
+      padding: 12px 16px;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
       align-items: center;
       gap: 12px;
-      flex-wrap: wrap;
     }
 
-    .brand-mark-wrap {
+    .logo-pill {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 36px;
-      height: 36px;
-      border-radius: 8px;
-      background: linear-gradient(145deg, #23389c, #16246b);
-      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25);
-      transition: transform 0.25s ease;
+      background: #ffffff;
+      padding: 4px 8px;
+      border-radius: 7px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+      transition: transform 0.22s ease;
     }
-    .brand-mark-wrap:hover { transform: scale(1.06) rotate(-2deg); }
-    .brand-mark { width: 32px; height: 32px; display: block; }
+    .logo-pill:hover { transform: scale(1.05); }
+    .logo-pill img {
+      height: clamp(26px, 3vw, 34px);
+      width: auto;
+      display: block;
+      object-fit: contain;
+    }
 
     .titlebar h1 {
-      font-size: clamp(1.15rem, 2.3vw, 1.65rem);
+      font-size: clamp(1.1rem, 2.3vw, 1.65rem);
       font-weight: 800;
       letter-spacing: 0.08em;
       text-transform: uppercase;
@@ -119,15 +118,14 @@
       padding: 7px 12px;
       border-radius: 6px;
       border: 1px solid #64748b;
-      font-size: clamp(0.8rem, 1.2vw, 0.88rem);
+      font-size: clamp(0.8rem, 1.15vw, 0.88rem);
       background: #ffffff;
       color: var(--text);
       min-width: min(210px, 100%);
       font-weight: 600;
       cursor: pointer;
-      transition: border-color 0.2s, box-shadow 0.2s, transform 0.15s;
+      transition: border-color 0.2s, box-shadow 0.2s;
     }
-    .toolbar select:hover { border-color: #93c5fd; }
     .toolbar select:focus {
       outline: none;
       border-color: #60a5fa;
@@ -143,11 +141,10 @@
       cursor: pointer;
       font-size: 0.86rem;
       font-weight: 600;
-      animation: pulseGlow 3s ease-in-out infinite;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35);
       transition: transform 0.15s, filter 0.2s;
     }
     .btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
-    .btn:active { transform: translateY(0); }
 
     .error-banner {
       padding: 10px 18px;
@@ -159,44 +156,39 @@
       font-weight: 600;
     }
 
-    /* Responsive Table & Cells */
+    /* Responsive Excel Table & Cells */
     .table-wrap {
       overflow-x: auto;
-      padding: clamp(8px, 1.4vw, 16px);
+      padding: clamp(8px, 1.2vw, 14px);
       -webkit-overflow-scrolling: touch;
     }
 
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: clamp(0.68rem, 0.95vw, 0.82rem);
+      font-size: clamp(0.66rem, 0.92vw, 0.82rem);
       table-layout: auto;
-      min-width: 720px;
+      min-width: 680px;
       background: #fff;
     }
 
     th, td {
       border: 1px solid #94a3b8;
-      padding: clamp(4px, 0.55vw, 7px) clamp(5px, 0.65vw, 9px);
+      padding: clamp(4px, 0.5vw, 7px) clamp(4px, 0.6vw, 8px);
       white-space: nowrap;
       vertical-align: middle;
-      transition: background-color 0.18s ease, color 0.18s ease;
+      transition: background-color 0.18s ease, transform 0.15s ease;
     }
 
-    tbody tr {
-      animation: rowReveal 0.32s ease both;
-    }
-    tbody tr:hover td {
-      filter: brightness(0.965);
-    }
+    tbody tr { animation: rowReveal 0.3s ease both; }
+    tbody tr:hover td { filter: brightness(0.965); }
 
     .title-row th {
       background: #2f3b49;
       color: #fff;
       text-align: center;
-      font-size: clamp(0.82rem, 1.25vw, 0.98rem);
-      padding: 9px;
-      letter-spacing: 0.02em;
+      font-size: clamp(0.8rem, 1.2vw, 0.96rem);
+      padding: 8px;
     }
     .header-row th {
       background: var(--subhead-bg);
@@ -215,16 +207,13 @@
       vertical-align: middle;
       background: #f8fafc;
     }
-    tr.subtotal td { background: var(--peach); font-weight: 700; }
-    tr.subtotal td.net-name { background: var(--peach); }
-    tr.monthly-sub td { background: var(--blue-gray); font-weight: 700; }
-    tr.monthly-sub td.net-name { background: var(--blue-gray); }
-    tr.grand-total td { background: var(--blue-dark); font-weight: 800; }
-    tr.grand-total td.net-name { background: var(--blue-dark); }
+    tr.subtotal td, tr.subtotal td.net-name { background: var(--peach); font-weight: 700; }
+    tr.monthly-sub td, tr.monthly-sub td.net-name { background: var(--blue-gray); font-weight: 700; }
+    tr.grand-total td, tr.grand-total td.net-name { background: var(--blue-dark); font-weight: 800; }
 
     .bar-cell {
       position: relative;
-      min-width: 68px;
+      min-width: 64px;
       text-align: right;
       font-variant-numeric: tabular-nums;
     }
@@ -237,55 +226,70 @@
       z-index: 0;
       border-radius: 1px;
       transform-origin: left center;
-      animation: barSweep 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+      animation: barSweep 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
     .bar-text { position: relative; z-index: 1; font-weight: 500; }
 
     .empty-row td {
       text-align: center;
-      padding: 18px;
+      padding: 16px;
       color: #475569;
       font-weight: 600;
       background: #f8fafc;
     }
 
-    /* Charts Grid */
+    /* Narrow-Margin Charts Grid */
     .charts-section {
-      padding: 6px clamp(10px, 1.5vw, 18px) 24px;
+      padding: 4px 10px 14px;
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
-      gap: 18px;
+      gap: 10px;
     }
     .chart-card {
       position: relative;
       background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px 10px 6px;
-      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+      border-radius: 10px;
+      padding: 4px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
       overflow: hidden;
-      transition: transform 0.24s ease, box-shadow 0.24s ease;
-      animation: fadeSlideUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+      transition: transform 0.22s ease, box-shadow 0.22s ease;
+      animation: fadeSlideUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
     .chart-card:hover {
-      transform: translateY(-3px);
-      box-shadow: 0 12px 26px rgba(15, 23, 42, 0.12);
+      transform: translateY(-2px);
+      box-shadow: 0 10px 22px rgba(15, 23, 42, 0.11);
     }
-    .chart-box { width: 100%; height: 370px; }
+    .chart-box { width: 100%; height: 355px; }
+
+    /* Kind Report Credit Footer */
+    .report-footer {
+      background: #f8fafc;
+      border-top: 1px solid var(--border);
+      padding: 10px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      color: #334155;
+    }
+    .report-credit strong { color: #0f172a; font-weight: 700; }
 
     @media (max-width: 640px) {
       .toolbar select, .btn { width: 100%; min-width: unset; }
-      .charts-section { grid-template-columns: 1fr; }
-      .chart-box { height: 320px; }
-      table { min-width: 580px; }
+      .charts-section { grid-template-columns: 1fr; padding: 4px 6px 12px; }
+      .chart-box { height: 315px; }
+      .report-footer { justify-content: center; text-align: center; }
     }
 
     @media print {
       body { padding: 0; background: #fff; }
       .toolbar, .error-banner { display: none !important; }
-      .container { box-shadow: none; border: none; animation: none; }
-      .chart-card, tbody tr, .bar-fill { break-inside: avoid; box-shadow: none; animation: none; }
-      .btn { animation: none; }
+      .container, .chart-card, tbody tr, .bar-fill {
+        box-shadow: none; border: none; animation: none; break-inside: avoid;
+      }
     }
   </style>
 </head>
@@ -296,8 +300,9 @@
     const e = React.createElement;
     const { useState, useEffect, useMemo, useRef } = React;
 
-    const WALTON_MARK_SVG_DATA =
-      "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2323389c'/%3E%3Cstop offset='100%25' stop-color='%2316246b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='6' y='6' width='116' height='116' rx='18' fill='url(%23bg)'/%3E%3Cpath d='M24 44h15l17 24 15-17-9-9h15l18 18-12 18-16-12-13 18h-14L24 44zm56 0h22c6 0 10 4 10 9 0 9-12 19-25 22l-3-13c7-2 12-6 12-9H80V44z' fill='%23ffffff'/%3E%3C/svg%3E";
+    // Cropped Walton logo SVG mark matching image_732e9e.png
+    const WALTON_LOGO_SRC =
+      "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 130'%3E%3Cpath d='M10 22h28l34 52 26-34-16-16h28l36 36-22 36-30-24-24 36H48L10 22zm132 0h38c14 0 24 10 24 22 0 22-28 46-58 54l-8-32c16-4 28-14 28-22h-20V22z' fill='%231d3596'/%3E%3Cpath d='M82 48l28-32 28 28-24 58-32-54z' fill='%23e11d2a'/%3E%3C/svg%3E";
 
     const EXCEL_FILE = "Target Achivement - Analysis Report.xlsx";
     const SHEET_NAME = "WEAP WEB";
@@ -333,10 +338,11 @@
     function toNum(cell) {
       if (!cell || cell.v === null || cell.v === undefined || cell.v === "") return 0;
       if (typeof cell.v === "number") return Number.isFinite(cell.v) ? cell.v : 0;
-      const cleaned = String(cell.v).replace(/,/g, "").replace(/[()]/g, "").trim();
+      const raw = String(cell.v).trim();
+      const cleaned = raw.replace(/,/g, "").replace(/[()]/g, "");
       const n = Number(cleaned);
       if (!Number.isFinite(n)) return 0;
-      return String(cell.v).trim().startsWith("(") ? -n : n;
+      return raw.startsWith("(") ? -n : n;
     }
 
     function formatCellValue(cell, isPctCol) {
@@ -430,9 +436,7 @@
             const buf = await res.arrayBuffer();
             const wb = XLSX.read(buf, { type: "array", cellNF: true, cellStyles: true });
             const matchedName = wb.SheetNames.find(n => normKey(n) === normKey(SHEET_NAME));
-            if (!matchedName) {
-              throw new Error(`Sheet "${SHEET_NAME}" not found.`);
-            }
+            if (!matchedName) throw new Error(`Sheet "${SHEET_NAME}" not found.`);
             const ws = wb.Sheets[matchedName];
             const { spanMap, skipSet, ownerMap } = buildMergeMaps(ws["!merges"] || []);
             setSheetCtx({ ws, spanMap, skipSet, ownerMap });
@@ -444,30 +448,28 @@
         loadExcel();
       }, []);
 
-      // Build canonical filter lists using normalized keys so minor whitespace/case never breaks filtering
       const { networks, categories } = useMemo(() => {
         if (!sheetCtx) return { networks: [], categories: [] };
         const { ws, ownerMap } = sheetCtx;
         const netMap = new Map();
         const catMap = new Map();
+        let lastNet = "";
 
         for (let r = 2; r <= RANGE.r2 - RANGE.r1; r++) {
           const nCell = getResolvedCell(ws, r, 0, ownerMap);
           const cCell = getResolvedCell(ws, r, 1, ownerMap);
-          const nStr = nCell && nCell.v != null ? String(nCell.v).trim().replace(/\s+/g, " ") : "";
+          const rawNet = nCell && nCell.v != null ? String(nCell.v).trim().replace(/\s+/g, " ") : lastNet;
+          if (rawNet) lastNet = rawNet;
           const cStr = cCell && cCell.v != null ? String(cCell.v).trim().replace(/\s+/g, " ") : "";
 
-          if (nStr && !normKey(nStr).includes("monthly total") && !netMap.has(normKey(nStr))) {
-            netMap.set(normKey(nStr), nStr);
+          if (rawNet && !normKey(rawNet).includes("monthly total") && !netMap.has(normKey(rawNet))) {
+            netMap.set(normKey(rawNet), rawNet);
           }
           if (cStr && !catMap.has(normKey(cStr))) {
             catMap.set(normKey(cStr), cStr);
           }
         }
-        return {
-          networks: Array.from(netMap.values()),
-          categories: Array.from(catMap.values())
-        };
+        return { networks: Array.from(netMap.values()), categories: Array.from(catMap.values()) };
       }, [sheetCtx]);
 
       const chartData = useMemo(() => {
@@ -476,18 +478,20 @@
         const rowsCount = RANGE.r2 - RANGE.r1 + 1;
         const barMap = new Map();
         const pieMap = new Map();
+        let lastNet = "";
 
         for (let r = 2; r < rowsCount; r++) {
           const nCell = getResolvedCell(ws, r, 0, ownerMap);
           const cCell = getResolvedCell(ws, r, 1, ownerMap);
-
-          const netName = nCell && nCell.v != null ? String(nCell.v).trim().replace(/\s+/g, " ") : "";
+          const rawNet = nCell && nCell.v != null ? String(nCell.v).trim().replace(/\s+/g, " ") : lastNet;
+          if (rawNet) lastNet = rawNet;
           const catStr = cCell && cCell.v != null ? String(cCell.v).trim().replace(/\s+/g, " ") : "";
-          if (!netName || normKey(netName).includes("monthly total")) continue;
-          if (netFilter && normKey(netName) !== normKey(netFilter)) continue;
+
+          if (!rawNet || normKey(rawNet).includes("monthly total")) continue;
+          if (netFilter && normKey(rawNet) !== normKey(netFilter)) continue;
           if (catFilter && normKey(catStr) !== normKey(catFilter)) continue;
 
-          const norm = normKey(netName);
+          const norm = normKey(rawNet);
           const isSubtotal = normKey(catStr).startsWith("total ");
 
           const target = toNum(getCell(ws, r, 2));
@@ -532,27 +536,20 @@
 
         const { barSeries, pieSeries } = chartData;
 
-        // Horizontal 3D Clustered Bar Chart matching reference (no gridlines, no horizontal axis values)
+        // 2D Overlaid Clustered Bar Chart: Collection behind Target & Achievement
         barInstance.current = Highcharts.chart(barChartRef.current, {
           chart: {
             type: "bar",
             backgroundColor: "transparent",
-            spacingTop: 22,
-            animation: { duration: 700 },
-            options3d: {
-              enabled: true,
-              alpha: 10,
-              beta: 12,
-              depth: 48,
-              viewDistance: 28
-            }
+            margin: [38, 12, 42, 62],
+            animation: { duration: 650 }
           },
           title: {
             text: "Target vs. Achievement vs. Collection",
             align: "center",
             floating: true,
             y: 12,
-            style: { color: "#0f172a", fontSize: "15px", fontWeight: "700" }
+            style: { color: "#0f172a", fontSize: "14px", fontWeight: "700" }
           },
           xAxis: {
             categories: barSeries.map(d => d.label),
@@ -580,39 +577,41 @@
           legend: {
             align: "center",
             verticalAlign: "bottom",
-            itemStyle: { color: "#0f172a", fontWeight: "600" }
+            margin: 6,
+            itemStyle: { color: "#0f172a", fontWeight: "600", fontSize: "12px" }
           },
           plotOptions: {
             bar: {
               grouping: false,
-              shadow: false,
               borderWidth: 0,
-              depth: 28,
-              animation: { duration: 700 }
+              borderRadius: 3,
+              animation: { duration: 650 }
             }
           },
           credits: { enabled: false },
           series: [
             {
+              name: "Collection",
+              color: "rgba(13, 148, 136, 0.42)",
+              zIndex: 1,
+              pointWidth: 34,
+              data: barSeries.map(d => d.collection)
+            },
+            {
               name: "Target",
               color: "#4472c4",
-              data: barSeries.map(d => d.target),
-              pointPadding: 0.2,
-              pointPlacement: -0.18
+              zIndex: 2,
+              pointWidth: 20,
+              pointPlacement: -0.14,
+              data: barSeries.map(d => d.target)
             },
             {
               name: "Achievement",
               color: "#ed7d31",
-              data: barSeries.map(d => d.achieve),
-              pointPadding: 0.36,
-              pointPlacement: -0.18
-            },
-            {
-              name: "Collection",
-              color: "#0d9488",
-              data: barSeries.map(d => d.collection),
-              pointPadding: 0.28,
-              pointPlacement: 0.24
+              zIndex: 3,
+              pointWidth: 12,
+              pointPlacement: 0.14,
+              data: barSeries.map(d => d.achieve)
             }
           ]
         });
@@ -625,8 +624,8 @@
           chart: {
             type: "pie",
             backgroundColor: "transparent",
-            spacingTop: 22,
-            animation: { duration: 700 },
+            margin: [34, 8, 12, 8],
+            animation: { duration: 650 },
             options3d: { enabled: true, alpha: 45, beta: 0 }
           },
           title: {
@@ -634,7 +633,7 @@
             align: "center",
             floating: true,
             y: 12,
-            style: { color: "#0f172a", fontSize: "15px", fontWeight: "700" }
+            style: { color: "#0f172a", fontSize: "14px", fontWeight: "700" }
           },
           tooltip: {
             formatter: function () {
@@ -645,10 +644,11 @@
             pie: {
               allowPointSelect: true,
               cursor: "pointer",
-              depth: 38,
-              animation: { duration: 700 },
+              depth: 36,
+              animation: { duration: 650 },
               dataLabels: {
                 enabled: true,
+                distance: 10,
                 format: "{point.name}: {point.percentage:.1f}%",
                 style: { fontSize: "11px", fontWeight: "600", color: "#0f172a", textOutline: "none" }
               }
@@ -689,19 +689,26 @@
 
         const hRows = [];
         const bRows = [];
-        let matchedDataRows = 0;
+        let matchedRows = 0;
+        let lastNet = "";
 
         for (let r = 0; r < rowsCount; r++) {
           const resolvedNetCell = getResolvedCell(ws, r, 0, ownerMap);
           const resolvedCatCell = getResolvedCell(ws, r, 1, ownerMap);
 
-          const rowNet = resolvedNetCell && resolvedNetCell.v != null ? String(resolvedNetCell.v).trim().replace(/\s+/g, " ") : "";
-          const rowCat = resolvedCatCell && resolvedCatCell.v != null ? String(resolvedCatCell.v).trim().replace(/\s+/g, " ") : "";
+          const rowNet = resolvedNetCell && resolvedNetCell.v != null
+            ? String(resolvedNetCell.v).trim().replace(/\s+/g, " ")
+            : (r >= 2 ? lastNet : "");
+          if (r >= 2 && rowNet) lastNet = rowNet;
+
+          const rowCat = resolvedCatCell && resolvedCatCell.v != null
+            ? String(resolvedCatCell.v).trim().replace(/\s+/g, " ")
+            : "";
 
           if (r >= 2) {
             if (netFilter && normKey(rowNet) !== normKey(netFilter)) continue;
             if (catFilter && normKey(rowCat) !== normKey(catFilter)) continue;
-            matchedDataRows += 1;
+            matchedRows += 1;
           }
 
           const lowNet = normKey(rowNet);
@@ -722,7 +729,7 @@
             if (span && span.colspan > 1) props.colSpan = span.colspan;
 
             const cell = (isFiltered && c === 0)
-              ? resolvedNetCell
+              ? { v: rowNet, t: "s" }
               : getCell(ws, r, c);
 
             if (r <= 1) {
@@ -747,15 +754,15 @@
             }
           }
 
-          const tr = e("tr", { key: r, className: trClass, style: { animationDelay: `${Math.min(r * 14, 320)}ms` } }, tds);
+          const tr = e("tr", { key: r, className: trClass, style: { animationDelay: `${Math.min(r * 12, 280)}ms` } }, tds);
           if (r <= 1) hRows.push(tr);
           else bRows.push(tr);
         }
 
-        if (isFiltered && matchedDataRows === 0) {
+        if (isFiltered && matchedRows === 0) {
           bRows.push(
             e("tr", { key: "empty", className: "empty-row" },
-              e("td", { colSpan: colsCount }, "No matching rows for the selected Network and Product Category.")
+              e("td", { colSpan: colsCount }, "No rows match the selected Network and Product Category.")
             )
           );
         }
@@ -765,10 +772,13 @@
 
       return e("div", { className: "container" },
         e("div", { className: "titlebar" },
-          e("div", { className: "brand-mark-wrap" },
-            e("img", { className: "brand-mark", src: WALTON_MARK_SVG_DATA, alt: "Walton Mark" })
+          e("div", { className: "logo-pill" },
+            e("img", { src: WALTON_LOGO_SRC, alt: "Walton Logo" })
           ),
-          e("h1", { id: "reportTitle" }, "WEAP DASHBOARD")
+          e("h1", { id: "reportTitle" }, "WEAP DASHBOARD"),
+          e("div", { className: "logo-pill" },
+            e("img", { src: WALTON_LOGO_SRC, alt: "Walton Logo" })
+          )
         ),
         e("div", { className: "toolbar" },
           e("select", {
@@ -803,6 +813,13 @@
           e("div", { className: "chart-card" },
             e("div", { className: "chart-box", ref: pieChartRef })
           )
+        ),
+        e("footer", { className: "report-footer" },
+          e("span", { className: "report-credit" },
+            "Prepared & compiled with care by ",
+            e("strong", null, "Anik Saha (43451)")
+          ),
+          e("span", null, "WEAP Sales & Collections Reporting")
         )
       );
     }
