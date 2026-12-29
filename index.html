@@ -700,7 +700,7 @@
           linearGradient: { x1: 0, y1: 0, x2: 0, y2: 1 },
           stops: [[0, Highcharts.color(hex).brighten(0.16).get()], [1, hex]]
         });
-        const signedHtml = (v) => `<span style="color:${v < 0 ? "#dc2626" : "#0f172a"}">${fmtNumPlain(v)}</span>`;
+        const signedHtml = (v) => `<span style="color:${v < 0 ? "#15803d" : "#0f172a"}">${fmtNumPlain(v)}</span>`;
 
         // Writes the net balance of the visible slices in the middle of the donut.
         function drawCenter() {
@@ -723,7 +723,7 @@
               .add(),
             chart.renderer.text(fmtNumPlain(total), x, y + valueSize)
               .attr({ align: "center", zIndex: 5 })
-              .css({ color: total < 0 ? "#dc2626" : "#0f172a", fontSize: `${valueSize}px`, fontWeight: "800" })
+              .css({ color: total < 0 ? "#15803d" : "#0f172a", fontSize: `${valueSize}px`, fontWeight: "800" })
               .add()
           ];
         }
@@ -752,7 +752,7 @@
             formatter: function () {
               return `<div style="padding:3px 5px;min-width:165px">
                 <div style="font-weight:700;margin-bottom:6px;color:#dbeafe">${this.point.name}</div>
-                <div>Balance <b style="float:right;margin-left:14px">${fmtNumPlain(this.point.options.rawBalance)}</b></div>
+                <div>Balance <b style="float:right;margin-left:14px;color:${this.point.options.rawBalance < 0 ? "#4ade80" : "#ffffff"}">${fmtNumPlain(this.point.options.rawBalance)}</b></div>
                 <div>Share <b style="float:right;margin-left:14px">${this.percentage.toFixed(1)}%</b></div>
               </div>`;
             }
@@ -868,8 +868,10 @@
 
           const tds = [];
           for (let c = 0; c < colsCount; c++) {
-            if (!isFiltered && skipSet.has(`${m.r},${c}`)) continue;
-            const span = !isFiltered ? spanMap.get(`${m.r},${c}`) : null;
+            // Title and header rows (r <= 1) keep their merged cells in filtered views too.
+            const keepMerge = !isFiltered || m.r <= 1;
+            if (keepMerge && skipSet.has(`${m.r},${c}`)) continue;
+            const span = keepMerge ? spanMap.get(`${m.r},${c}`) : null;
             const props = { key: c };
             if (span && span.rowspan > 1) props.rowSpan = span.rowspan;
             if (span && span.colspan > 1) props.colSpan = span.colspan;
