@@ -130,12 +130,6 @@
     }
     .btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
 
-    .btn-secondary {
-      background: #475569;
-      box-shadow: none;
-    }
-    .btn-secondary:hover { background: #64748b; }
-
     .error-banner {
       padding: 10px 16px;
       background: #fee2e2;
@@ -303,18 +297,14 @@
     ]);
     const PIE_NETWORK_ORDER = ["EAPDN", "SEAP", "B2B", "RDN", "GBD", "WDN", "Plaza", "ES", "MDN", "CSD", "Others"];
 
-    function cleanText(v) {
-      return String(v == null ? "" : v).replace(/[\s\u00A0]+/g, " ").trim();
-    }
-
-    function normKey(v) {
-      return cleanText(v).toLowerCase();
+    function normKey(name) {
+      return String(name || "").replace(/\u00a0/g, " ").trim().toLowerCase().replace(/\s+/g, " ");
     }
 
     function toNum(cell) {
       if (!cell || cell.v === null || cell.v === undefined || cell.v === "") return 0;
       if (typeof cell.v === "number") return Number.isFinite(cell.v) ? cell.v : 0;
-      const raw = cleanText(cell.v);
+      const raw = String(cell.v).trim();
       const cleaned = raw.replace(/,/g, "").replace(/[()]/g, "").trim();
       const n = Number(cleaned);
       if (!Number.isFinite(n)) return 0;
@@ -387,8 +377,8 @@
         const netCell = getCell(ws, r, 0);
         const catCell = getCell(ws, r, 1);
 
-        const rawNet = cleanText(netCell && netCell.v);
-        const rawCat = cleanText(catCell && catCell.v);
+        const rawNet = netCell && netCell.v != null ? String(netCell.v).replace(/\u00a0/g, " ").trim().replace(/\s+/g, " ") : "";
+        const rawCat = catCell && catCell.v != null ? String(catCell.v).replace(/\u00a0/g, " ").trim().replace(/\s+/g, " ") : "";
 
         if (r >= 2 && rawNet) lastNet = rawNet;
         const resolvedNet = r >= 2 ? (rawNet || lastNet) : rawNet;
@@ -404,11 +394,17 @@
       return meta;
     }
 
+    function matchesFilter(m, netFilterKey, catFilterKey) {
+      if (netFilterKey && m.netKey !== netFilterKey) return false;
+      if (catFilterKey && m.catKey !== catFilterKey) return false;
+      return true;
+    }
+
     function WeapDashboard() {
       const [sheetCtx, setSheetCtx] = useState(null);
       const [errorMsg, setErrorMsg] = useState("");
-      const [netFilterKey, setNetFilterKey] = useState("");
-      const [catFilterKey, setCatFilterKey] = useState("");
+      const [netFilter, setNetFilter] = useState("");
+      const [catFilter, setCatFilter] = useState("");
 
       const barChartRef = useRef(null);
       const pieChartRef = useRef(null);
@@ -466,8 +462,7 @@
         for (const m of rowMeta) {
           if (m.r < 2) continue;
           if (!m.resolvedNet || m.netKey.includes("monthly total")) continue;
-          if (netFilterKey && m.netKey !== netFilterKey) continue;
-          if (catFilterKey && m.catKey !== catFilterKey) continue;
+          if (!matchesFilter(m, netFilter, catFilter)) continue;
 
           const isSubtotal = m.catKey.startsWith("total ");
           const target = toNum(getCell(ws, m.r, 2));
@@ -478,7 +473,7 @@
           const bCode = BAR_NETWORK_MAP.get(m.netKey);
           if (bCode) {
             const entry = barMap.get(bCode) || { label: bCode, target: 0, achieve: 0, collection: 0, hasSub: false };
-            if (isSubtotal && !catFilterKey) {
+            if (isSubtotal && !catFilter) {
               entry.target = target; entry.achieve = achieve; entry.collection = collection; entry.hasSub = true;
             } else if (!entry.hasSub) {
               entry.target += target; entry.achieve += achieve; entry.collection += collection;
@@ -489,7 +484,7 @@
           const pCode = PIE_NETWORK_MAP.get(m.netKey);
           if (pCode) {
             const entry = pieMap.get(pCode) || { label: pCode, balance: 0, hasSub: false };
-            if (isSubtotal && !catFilterKey) {
+            if (isSubtotal && !catFilter) {
               entry.balance = balance; entry.hasSub = true;
             } else if (!entry.hasSub) {
               entry.balance += balance;
@@ -502,7 +497,7 @@
           barSeries: BAR_NETWORK_ORDER.filter(k => barMap.has(k)).map(k => barMap.get(k)),
           pieSeries: PIE_NETWORK_ORDER.filter(k => pieMap.has(k)).map(k => pieMap.get(k))
         };
-      }, [sheetCtx, netFilterKey, catFilterKey]);
+      }, [sheetCtx, netFilter, catFilter]);
 
       useEffect(() => {
         if (!sheetCtx || !barChartRef.current || !pieChartRef.current) return;
@@ -511,20 +506,20 @@
 
         const { barSeries, pieSeries } = chartData;
 
-        // 2D Horizontal Bar Chart: Target, Achievement (overlaid), Collection (alongside)
-        // floating: false prevents bars from ever overlapping the chart title
+        // 2D Horizontal Bar Chart: 1st Target, 2nd Achievement (overlaid), 3rd Collection (below)
         barInstance.current = Highcharts.chart(barChartRef.current, {
           chart: {
             type: "bar",
             backgroundColor: "transparent",
-            spacing: [14, 12, 8, 8],
+            spacing: [14, 10, 6, 6],
+            marginTop: 46,
             animation: { duration: 500 }
           },
           title: {
             text: "Target vs. Achievement vs. Collection",
             align: "center",
             floating: false,
-            margin: 14,
+            margin: 12,
             style: { color: "#0f172a", fontSize: "14px", fontWeight: "700" }
           },
           xAxis: {
@@ -599,7 +594,8 @@
           chart: {
             type: "pie",
             backgroundColor: "transparent",
-            spacing: [14, 6, 4, 6],
+            spacing: [14, 4, 2, 4],
+            marginTop: 46,
             animation: { duration: 500 },
             options3d: { enabled: true, alpha: 45, beta: 0 }
           },
@@ -620,7 +616,7 @@
               allowPointSelect: true,
               cursor: "pointer",
               depth: 36,
-              size: "80%",
+              size: "82%",
               dataLabels: {
                 enabled: true,
                 distance: 14,
@@ -652,7 +648,7 @@
       const { headRows, bodyRows } = useMemo(() => {
         if (!sheetCtx) return { headRows: [], bodyRows: [] };
         const { ws, spanMap, skipSet, rowMeta } = sheetCtx;
-        const isFiltered = Boolean(netFilterKey || catFilterKey);
+        const isFiltered = Boolean(netFilter || catFilter);
         const colsCount = RANGE.c2 - RANGE.c1 + 1;
 
         const pctCols = new Set();
@@ -667,8 +663,7 @@
 
         for (const m of rowMeta) {
           if (m.r >= 2) {
-            if (netFilterKey && m.netKey !== netFilterKey) continue;
-            if (catFilterKey && m.catKey !== catFilterKey) continue;
+            if (!matchesFilter(m, netFilter, catFilter)) continue;
             matched += 1;
           }
 
@@ -715,7 +710,7 @@
             }
           }
 
-          const tr = e("tr", { key: m.r, className: trClass }, tds);
+          const tr = e("tr", { key: `${netFilter}|${catFilter}|${m.r}`, className: trClass }, tds);
           if (m.r <= 1) hRows.push(tr);
           else bRows.push(tr);
         }
@@ -729,7 +724,7 @@
         }
 
         return { headRows: hRows, bodyRows: bRows };
-      }, [sheetCtx, netFilterKey, catFilterKey]);
+      }, [sheetCtx, netFilter, catFilter]);
 
       return e("div", { className: "container" },
         e("div", { className: "titlebar" },
@@ -744,31 +739,27 @@
         e("div", { className: "toolbar" },
           e("select", {
             "aria-label": "Filter by Network",
-            value: netFilterKey,
-            onChange: ev => setNetFilterKey(ev.target.value)
+            value: netFilter,
+            onChange: ev => setNetFilter(ev.target.value)
           },
             e("option", { value: "" }, "All Networks"),
             networks.map(n => e("option", { key: n.key, value: n.key }, n.label))
           ),
           e("select", {
             "aria-label": "Filter by Product Category",
-            value: catFilterKey,
-            onChange: ev => setCatFilterKey(ev.target.value)
+            value: catFilter,
+            onChange: ev => setCatFilter(ev.target.value)
           },
             e("option", { value: "" }, "All Product Categories"),
             categories.map(c => e("option", { key: c.key, value: c.key }, c.label))
           ),
-          (netFilterKey || catFilterKey) && e("button", {
-            className: "btn btn-secondary",
-            onClick: () => { setNetFilterKey(""); setCatFilterKey(""); }
-          }, "Reset Filters"),
           e("button", { className: "btn", onClick: () => window.print() }, "Print / Save PDF")
         ),
         errorMsg && e("div", { className: "error-banner" }, errorMsg),
         e("div", { className: "table-wrap" },
           e("table", { id: "reportTable" },
             e("thead", null, headRows),
-            e("tbody", null, bodyRows)
+            e("tbody", { key: `${netFilter}|${catFilter}` }, bodyRows)
           )
         ),
         e("section", { className: "charts-section", "aria-label": "Report Charts" },
