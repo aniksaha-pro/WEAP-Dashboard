@@ -4,6 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>WEAP DASHBOARD</title>
+  <link
+    id="faviconLink"
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2323389c'/%3E%3Cstop offset='100%25' stop-color='%2316246b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='6' y='6' width='116' height='116' rx='18' fill='url(%23bg)'/%3E%3Cpath d='M24 44h15l17 24 15-17-9-9h15l18 18-12 18-16-12-13 18h-14L24 44zm56 0h22c6 0 10 4 10 9 0 9-12 19-25 22l-3-13c7-2 12-6 12-9H80V44z' fill='%23ffffff'/%3E%3C/svg%3E"
+  />
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
   <script src="https://code.highcharts.com/highcharts.js"></script>
   <script src="https://code.highcharts.com/highcharts-3d.js"></script>
@@ -20,23 +26,27 @@
       --blue-gray: #b4c6e7;
       --blue-dark: #8ea9db;
       --accent: #2563eb;
-      --accent-hover: #1d4ed8;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
       font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
-      background: radial-gradient(circle at top, #e2e8f0 0%, #f1f5f9 60%, #e2e8f0 100%);
+      background: radial-gradient(circle at top, #dbeafe 0%, #f1f5f9 55%, #e2e8f0 100%);
       color: var(--text);
-      padding: 12px;
+      padding: clamp(6px, 1.5vw, 16px);
       min-height: 100vh;
       -webkit-font-smoothing: antialiased;
     }
 
     @keyframes fadeSlideUp {
-      from { opacity: 0; transform: translateY(10px); }
+      from { opacity: 0; transform: translateY(12px); }
       to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes rowReveal {
+      from { opacity: 0; transform: translateX(-6px); }
+      to { opacity: 1; transform: translateX(0); }
     }
 
     @keyframes barSweep {
@@ -44,57 +54,56 @@
       to { transform: scaleX(1); }
     }
 
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 2px 10px rgba(37, 99, 235, 0.25); }
+      50% { box-shadow: 0 4px 18px rgba(37, 99, 235, 0.45); }
+    }
+
     .container {
-      max-width: 1460px;
+      max-width: 1480px;
       margin: 0 auto;
       background: #ffffff;
-      border-radius: 12px;
-      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.14);
+      border-radius: 14px;
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.14);
       overflow: hidden;
       border: 1px solid rgba(148, 163, 184, 0.45);
       animation: fadeSlideUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
 
-    /* Centered Title Bar with Walton Brand Logo */
     .titlebar {
-      background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+      background: linear-gradient(135deg, #0b1120 0%, #1e293b 50%, #0b1120 100%);
       color: #ffffff;
       padding: 14px 18px 12px;
       display: flex;
       justify-content: center;
       align-items: center;
-      gap: 14px;
+      gap: 12px;
       flex-wrap: wrap;
     }
-    .brand-logo-wrap {
+
+    .brand-mark-wrap {
       display: inline-flex;
       align-items: center;
-      background: #ffffff;
-      padding: 4px 10px;
-      border-radius: 6px;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      background: linear-gradient(145deg, #23389c, #16246b);
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      transition: transform 0.25s ease;
     }
-    .brand-logo {
-      height: 28px;
-      width: auto;
-      display: block;
-      object-fit: contain;
-    }
-    .brand-fallback {
-      font-size: 0.85rem;
-      font-weight: 800;
-      color: #0f172a;
-      letter-spacing: 0.08em;
-    }
+    .brand-mark-wrap:hover { transform: scale(1.06) rotate(-2deg); }
+    .brand-mark { width: 32px; height: 32px; display: block; }
+
     .titlebar h1 {
-      font-size: clamp(1.2rem, 2.3vw, 1.7rem);
+      font-size: clamp(1.15rem, 2.3vw, 1.65rem);
       font-weight: 800;
-      letter-spacing: 0.07em;
+      letter-spacing: 0.08em;
       text-transform: uppercase;
       text-align: center;
     }
 
-    /* Flush Toolbar directly under Title Bar (zero gap) */
+    /* Flush Toolbar directly under Title Bar */
     .toolbar {
       background: var(--toolbar-bg);
       padding: 8px 14px;
@@ -105,14 +114,15 @@
       gap: 8px;
       border-top: 1px solid rgba(255, 255, 255, 0.12);
     }
+
     .toolbar select {
       padding: 7px 12px;
       border-radius: 6px;
       border: 1px solid #64748b;
-      font-size: 0.86rem;
+      font-size: clamp(0.8rem, 1.2vw, 0.88rem);
       background: #ffffff;
       color: var(--text);
-      min-width: 190px;
+      min-width: min(210px, 100%);
       font-weight: 600;
       cursor: pointer;
       transition: border-color 0.2s, box-shadow 0.2s, transform 0.15s;
@@ -123,6 +133,7 @@
       border-color: #60a5fa;
       box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.35);
     }
+
     .btn {
       background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
       color: #ffffff;
@@ -132,14 +143,10 @@
       cursor: pointer;
       font-size: 0.86rem;
       font-weight: 600;
-      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.35);
-      transition: transform 0.15s, box-shadow 0.2s, filter 0.2s;
+      animation: pulseGlow 3s ease-in-out infinite;
+      transition: transform 0.15s, filter 0.2s;
     }
-    .btn:hover {
-      filter: brightness(1.06);
-      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.45);
-      transform: translateY(-1px);
-    }
+    .btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
     .btn:active { transform: translateY(0); }
 
     .error-banner {
@@ -152,33 +159,42 @@
       font-weight: 600;
     }
 
+    /* Responsive Table & Cells */
     .table-wrap {
       overflow-x: auto;
-      padding: 14px 16px 16px;
+      padding: clamp(8px, 1.4vw, 16px);
       -webkit-overflow-scrolling: touch;
     }
+
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.81rem;
-      min-width: 960px;
+      font-size: clamp(0.68rem, 0.95vw, 0.82rem);
+      table-layout: auto;
+      min-width: 720px;
       background: #fff;
     }
+
     th, td {
       border: 1px solid #94a3b8;
-      padding: 6px 8px;
+      padding: clamp(4px, 0.55vw, 7px) clamp(5px, 0.65vw, 9px);
       white-space: nowrap;
       vertical-align: middle;
-      transition: background-color 0.18s ease;
+      transition: background-color 0.18s ease, color 0.18s ease;
+    }
+
+    tbody tr {
+      animation: rowReveal 0.32s ease both;
     }
     tbody tr:hover td {
-      filter: brightness(0.975);
+      filter: brightness(0.965);
     }
+
     .title-row th {
       background: #2f3b49;
       color: #fff;
       text-align: center;
-      font-size: 0.96rem;
+      font-size: clamp(0.82rem, 1.25vw, 0.98rem);
       padding: 9px;
       letter-spacing: 0.02em;
     }
@@ -187,6 +203,9 @@
       color: #fff;
       text-align: center;
       font-weight: 600;
+      position: sticky;
+      top: 0;
+      z-index: 2;
     }
     td.num { text-align: right; font-variant-numeric: tabular-nums; }
     td.txt { text-align: left; }
@@ -205,7 +224,7 @@
 
     .bar-cell {
       position: relative;
-      min-width: 78px;
+      min-width: 68px;
       text-align: right;
       font-variant-numeric: tabular-nums;
     }
@@ -218,56 +237,55 @@
       z-index: 0;
       border-radius: 1px;
       transform-origin: left center;
-      animation: barSweep 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+      animation: barSweep 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
     .bar-text { position: relative; z-index: 1; font-weight: 500; }
 
+    .empty-row td {
+      text-align: center;
+      padding: 18px;
+      color: #475569;
+      font-weight: 600;
+      background: #f8fafc;
+    }
+
     /* Charts Grid */
     .charts-section {
-      padding: 6px 16px 24px;
+      padding: 6px clamp(10px, 1.5vw, 18px) 24px;
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
       gap: 18px;
     }
     .chart-card {
       position: relative;
       background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
       border: 1px solid var(--border);
-      border-radius: 10px;
+      border-radius: 12px;
       padding: 10px 10px 6px;
-      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
       overflow: hidden;
-      transition: transform 0.22s ease, box-shadow 0.22s ease;
+      transition: transform 0.24s ease, box-shadow 0.24s ease;
       animation: fadeSlideUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
     .chart-card:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.11);
+      transform: translateY(-3px);
+      box-shadow: 0 12px 26px rgba(15, 23, 42, 0.12);
     }
-    .chart-box {
-      width: 100%;
-      height: 365px;
-    }
-
-    @media (max-width: 768px) {
-      .titlebar { padding: 12px; gap: 10px; }
-      .brand-logo { height: 24px; }
-      .chart-box { height: 320px; }
-    }
+    .chart-box { width: 100%; height: 370px; }
 
     @media (max-width: 640px) {
-      body { padding: 6px; }
       .toolbar select, .btn { width: 100%; min-width: unset; }
-      .charts-section { grid-template-columns: 1fr; padding: 6px 10px 16px; }
-      .table-wrap { padding: 10px; }
+      .charts-section { grid-template-columns: 1fr; }
+      .chart-box { height: 320px; }
+      table { min-width: 580px; }
     }
 
     @media print {
       body { padding: 0; background: #fff; }
       .toolbar, .error-banner { display: none !important; }
       .container { box-shadow: none; border: none; animation: none; }
-      .chart-card { break-inside: avoid; box-shadow: none; animation: none; }
-      .bar-fill { animation: none; }
+      .chart-card, tbody tr, .bar-fill { break-inside: avoid; box-shadow: none; animation: none; }
+      .btn { animation: none; }
     }
   </style>
 </head>
@@ -278,7 +296,9 @@
     const e = React.createElement;
     const { useState, useEffect, useMemo, useRef } = React;
 
-    const WALTON_LOGO_URL = "https://waltonbd.com/image/catalog/new_website/icon/logo/walton%20logo-update.svg";
+    const WALTON_MARK_SVG_DATA =
+      "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2323389c'/%3E%3Cstop offset='100%25' stop-color='%2316246b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='6' y='6' width='116' height='116' rx='18' fill='url(%23bg)'/%3E%3Cpath d='M24 44h15l17 24 15-17-9-9h15l18 18-12 18-16-12-13 18h-14L24 44zm56 0h22c6 0 10 4 10 9 0 9-12 19-25 22l-3-13c7-2 12-6 12-9H80V44z' fill='%23ffffff'/%3E%3C/svg%3E";
+
     const EXCEL_FILE = "Target Achivement - Analysis Report.xlsx";
     const SHEET_NAME = "WEAP WEB";
     const RANGE = { r1: 0, c1: 0, r2: 33, c2: 10 }; // 0-indexed: A1:K34
@@ -306,15 +326,17 @@
     ]);
     const PIE_NETWORK_ORDER = ["EAPDN", "SEAP", "B2B", "RDN", "GBD", "WDN", "Plaza", "ES", "MDN", "CSD", "Others"];
 
-    function normalizeNetKey(name) {
+    function normKey(name) {
       return String(name || "").trim().toLowerCase().replace(/\s+/g, " ");
     }
 
     function toNum(cell) {
       if (!cell || cell.v === null || cell.v === undefined || cell.v === "") return 0;
       if (typeof cell.v === "number") return Number.isFinite(cell.v) ? cell.v : 0;
-      const n = Number(String(cell.v).replace(/,/g, "").trim());
-      return Number.isFinite(n) ? n : 0;
+      const cleaned = String(cell.v).replace(/,/g, "").replace(/[()]/g, "").trim();
+      const n = Number(cleaned);
+      if (!Number.isFinite(n)) return 0;
+      return String(cell.v).trim().startsWith("(") ? -n : n;
     }
 
     function formatCellValue(cell, isPctCol) {
@@ -352,7 +374,7 @@
     function buildMergeMaps(merges = []) {
       const spanMap = new Map();
       const skipSet = new Set();
-      const ownerMap = new Map(); // maps any (r,c) in a merge to its top-left (sr,sc)
+      const ownerMap = new Map();
 
       for (const m of merges) {
         if (m.e.r < RANGE.r1 || m.s.r > RANGE.r2 || m.e.c < RANGE.c1 || m.s.c > RANGE.c2) continue;
@@ -372,26 +394,21 @@
       return { spanMap, skipSet, ownerMap };
     }
 
+    function getCell(ws, r, c) {
+      return ws[XLSX.utils.encode_cell({ r: RANGE.r1 + r, c: RANGE.c1 + c })];
+    }
+
     function getResolvedCell(ws, r, c, ownerMap) {
-      const direct = ws[XLSX.utils.encode_cell({ r: RANGE.r1 + r, c: RANGE.c1 + c })];
+      const direct = getCell(ws, r, c);
       if (direct && direct.v !== undefined && direct.v !== null && String(direct.v).trim() !== "") {
         return direct;
       }
       const ownerKey = ownerMap.get(`${r},${c}`);
       if (ownerKey) {
         const [or, oc] = ownerKey.split(",").map(Number);
-        return ws[XLSX.utils.encode_cell({ r: RANGE.r1 + or, c: RANGE.c1 + oc })] || direct;
+        return getCell(ws, or, oc) || direct;
       }
       return direct;
-    }
-
-    function compactNum(v) {
-      const abs = Math.abs(v);
-      const sign = v < 0 ? "-" : "";
-      if (abs >= 1e9) return `${sign}${(abs / 1e9).toFixed(1)}B`;
-      if (abs >= 1e6) return `${sign}${(abs / 1e6).toFixed(1)}M`;
-      if (abs >= 1e3) return `${sign}${(abs / 1e3).toFixed(0)}K`;
-      return `${sign}${abs.toFixed(0)}`;
     }
 
     function WeapDashboard() {
@@ -399,7 +416,6 @@
       const [errorMsg, setErrorMsg] = useState("");
       const [netFilter, setNetFilter] = useState("");
       const [catFilter, setCatFilter] = useState("");
-      const [logoBroken, setLogoBroken] = useState(false);
 
       const barChartRef = useRef(null);
       const pieChartRef = useRef(null);
@@ -413,10 +429,11 @@
             if (!res.ok) throw new Error(`Could not fetch "${EXCEL_FILE}" (HTTP ${res.status}).`);
             const buf = await res.arrayBuffer();
             const wb = XLSX.read(buf, { type: "array", cellNF: true, cellStyles: true });
-            if (!wb.SheetNames.includes(SHEET_NAME)) {
+            const matchedName = wb.SheetNames.find(n => normKey(n) === normKey(SHEET_NAME));
+            if (!matchedName) {
               throw new Error(`Sheet "${SHEET_NAME}" not found.`);
             }
-            const ws = wb.Sheets[SHEET_NAME];
+            const ws = wb.Sheets[matchedName];
             const { spanMap, skipSet, ownerMap } = buildMergeMaps(ws["!merges"] || []);
             setSheetCtx({ ws, spanMap, skipSet, ownerMap });
             setErrorMsg("");
@@ -427,48 +444,56 @@
         loadExcel();
       }, []);
 
+      // Build canonical filter lists using normalized keys so minor whitespace/case never breaks filtering
       const { networks, categories } = useMemo(() => {
         if (!sheetCtx) return { networks: [], categories: [] };
         const { ws, ownerMap } = sheetCtx;
-        const nets = new Set();
-        const cats = new Set();
+        const netMap = new Map();
+        const catMap = new Map();
+
         for (let r = 2; r <= RANGE.r2 - RANGE.r1; r++) {
           const nCell = getResolvedCell(ws, r, 0, ownerMap);
-          const cCell = ws[XLSX.utils.encode_cell({ r: RANGE.r1 + r, c: RANGE.c1 + 1 })];
-          const nStr = nCell && nCell.v != null ? String(nCell.v).trim() : "";
-          const cStr = cCell && cCell.v != null ? String(cCell.v).trim() : "";
-          if (nStr && !nStr.toLowerCase().includes("monthly total")) nets.add(nStr);
-          if (cStr) cats.add(cStr);
+          const cCell = getResolvedCell(ws, r, 1, ownerMap);
+          const nStr = nCell && nCell.v != null ? String(nCell.v).trim().replace(/\s+/g, " ") : "";
+          const cStr = cCell && cCell.v != null ? String(cCell.v).trim().replace(/\s+/g, " ") : "";
+
+          if (nStr && !normKey(nStr).includes("monthly total") && !netMap.has(normKey(nStr))) {
+            netMap.set(normKey(nStr), nStr);
+          }
+          if (cStr && !catMap.has(normKey(cStr))) {
+            catMap.set(normKey(cStr), cStr);
+          }
         }
-        return { networks: Array.from(nets), categories: Array.from(cats) };
+        return {
+          networks: Array.from(netMap.values()),
+          categories: Array.from(catMap.values())
+        };
       }, [sheetCtx]);
 
       const chartData = useMemo(() => {
         if (!sheetCtx) return { barSeries: [], pieSeries: [] };
         const { ws, ownerMap } = sheetCtx;
         const rowsCount = RANGE.r2 - RANGE.r1 + 1;
-
         const barMap = new Map();
         const pieMap = new Map();
 
         for (let r = 2; r < rowsCount; r++) {
-          const absR = RANGE.r1 + r;
           const nCell = getResolvedCell(ws, r, 0, ownerMap);
-          const catCell = ws[XLSX.utils.encode_cell({ r: absR, c: RANGE.c1 + 1 })];
+          const cCell = getResolvedCell(ws, r, 1, ownerMap);
 
-          const netName = nCell && nCell.v != null ? String(nCell.v).trim() : "";
-          const catStr = catCell && catCell.v != null ? String(catCell.v).trim() : "";
-          if (!netName || netName.toLowerCase().includes("monthly total")) continue;
-          if (netFilter && netName !== netFilter) continue;
-          if (catFilter && catStr !== catFilter) continue;
+          const netName = nCell && nCell.v != null ? String(nCell.v).trim().replace(/\s+/g, " ") : "";
+          const catStr = cCell && cCell.v != null ? String(cCell.v).trim().replace(/\s+/g, " ") : "";
+          if (!netName || normKey(netName).includes("monthly total")) continue;
+          if (netFilter && normKey(netName) !== normKey(netFilter)) continue;
+          if (catFilter && normKey(catStr) !== normKey(catFilter)) continue;
 
-          const norm = normalizeNetKey(netName);
-          const isSubtotal = catStr.toLowerCase().startsWith("total ");
+          const norm = normKey(netName);
+          const isSubtotal = normKey(catStr).startsWith("total ");
 
-          const target = toNum(ws[XLSX.utils.encode_cell({ r: absR, c: RANGE.c1 + 2 })]);
-          const achieve = toNum(ws[XLSX.utils.encode_cell({ r: absR, c: RANGE.c1 + 5 })]);
-          const collection = toNum(ws[XLSX.utils.encode_cell({ r: absR, c: RANGE.c1 + 8 })]);
-          const balance = toNum(ws[XLSX.utils.encode_cell({ r: absR, c: RANGE.c1 + 10 })]);
+          const target = toNum(getCell(ws, r, 2));
+          const achieve = toNum(getCell(ws, r, 5));
+          const collection = toNum(getCell(ws, r, 8));
+          const balance = toNum(getCell(ws, r, 10));
 
           const bCode = BAR_NETWORK_MAP.get(norm);
           if (bCode) {
@@ -493,9 +518,10 @@
           }
         }
 
-        const barSeries = BAR_NETWORK_ORDER.filter(k => barMap.has(k)).map(k => barMap.get(k));
-        const pieSeries = PIE_NETWORK_ORDER.filter(k => pieMap.has(k)).map(k => pieMap.get(k));
-        return { barSeries, pieSeries };
+        return {
+          barSeries: BAR_NETWORK_ORDER.filter(k => barMap.has(k)).map(k => barMap.get(k)),
+          pieSeries: PIE_NETWORK_ORDER.filter(k => pieMap.has(k)).map(k => pieMap.get(k))
+        };
       }, [sheetCtx, netFilter, catFilter]);
 
       useEffect(() => {
@@ -506,19 +532,19 @@
 
         const { barSeries, pieSeries } = chartData;
 
-        // Vertical 3D Clustered Bar Chart (no gridlines, no primary horizontal axis line)
+        // Horizontal 3D Clustered Bar Chart matching reference (no gridlines, no horizontal axis values)
         barInstance.current = Highcharts.chart(barChartRef.current, {
           chart: {
-            type: "column",
+            type: "bar",
             backgroundColor: "transparent",
-            spacingTop: 18,
-            animation: { duration: 650 },
+            spacingTop: 22,
+            animation: { duration: 700 },
             options3d: {
               enabled: true,
-              alpha: 12,
-              beta: 14,
-              depth: 52,
-              viewDistance: 25
+              alpha: 10,
+              beta: 12,
+              depth: 48,
+              viewDistance: 28
             }
           },
           title: {
@@ -539,16 +565,16 @@
             title: { text: null },
             gridLineWidth: 0,
             lineWidth: 0,
-            labels: { formatter: function () { return compactNum(this.value); } }
+            labels: { enabled: false }
           },
           tooltip: {
             shared: true,
             formatter: function () {
-              let s = `<b>${this.x}</b><br/>`;
+              let out = `<b>${this.x}</b><br/>`;
               this.points.forEach(pt => {
-                s += `<span style="color:${pt.color}">●</span> ${pt.series.name}: <b>${fmtNumPlain(pt.y)}</b><br/>`;
+                out += `<span style="color:${pt.color}">●</span> ${pt.series.name}: <b>${fmtNumPlain(pt.y)}</b><br/>`;
               });
-              return s;
+              return out;
             }
           },
           legend: {
@@ -557,26 +583,26 @@
             itemStyle: { color: "#0f172a", fontWeight: "600" }
           },
           plotOptions: {
-            column: {
+            bar: {
               grouping: false,
               shadow: false,
               borderWidth: 0,
-              depth: 34,
-              animation: { duration: 650 }
+              depth: 28,
+              animation: { duration: 700 }
             }
           },
           credits: { enabled: false },
           series: [
             {
               name: "Target",
-              color: "#94a3b8",
+              color: "#4472c4",
               data: barSeries.map(d => d.target),
-              pointPadding: 0.24,
+              pointPadding: 0.2,
               pointPlacement: -0.18
             },
             {
               name: "Achievement",
-              color: "#2563eb",
+              color: "#ed7d31",
               data: barSeries.map(d => d.achieve),
               pointPadding: 0.36,
               pointPlacement: -0.18
@@ -585,13 +611,12 @@
               name: "Collection",
               color: "#0d9488",
               data: barSeries.map(d => d.collection),
-              pointPadding: 0.3,
-              pointPlacement: 0.22
+              pointPadding: 0.28,
+              pointPlacement: 0.24
             }
           ]
         });
 
-        // 3D Pie Chart (Balance of All Networks)
         const palette = [
           "#1e40af", "#0d9488", "#d97706", "#7c3aed", "#dc2626",
           "#0284c7", "#059669", "#ea580c", "#4f46e5", "#65a30d", "#64748b"
@@ -600,13 +625,9 @@
           chart: {
             type: "pie",
             backgroundColor: "transparent",
-            spacingTop: 18,
-            animation: { duration: 650 },
-            options3d: {
-              enabled: true,
-              alpha: 45,
-              beta: 0
-            }
+            spacingTop: 22,
+            animation: { duration: 700 },
+            options3d: { enabled: true, alpha: 45, beta: 0 }
           },
           title: {
             text: "Total Balance by Network",
@@ -617,7 +638,7 @@
           },
           tooltip: {
             formatter: function () {
-              return `<b>${this.point.name}</b>: ${fmtNumPlain(this.point.rawBalance)} (${this.percentage.toFixed(1)}% share of |balance|)`;
+              return `<b>${this.point.name}</b>: ${fmtNumPlain(this.point.rawBalance)} (${this.percentage.toFixed(1)}% of |balance|)`;
             }
           },
           plotOptions: {
@@ -625,7 +646,7 @@
               allowPointSelect: true,
               cursor: "pointer",
               depth: 38,
-              animation: { duration: 650 },
+              animation: { duration: 700 },
               dataLabels: {
                 enabled: true,
                 format: "{point.name}: {point.percentage:.1f}%",
@@ -662,28 +683,29 @@
 
         const pctCols = new Set();
         for (let c = 0; c < colsCount; c++) {
-          const hdrCell = ws[XLSX.utils.encode_cell({ r: RANGE.r1 + 1, c: RANGE.c1 + c })];
+          const hdrCell = getCell(ws, 1, c);
           if (hdrCell && String(hdrCell.v || "").includes("%")) pctCols.add(c);
         }
 
         const hRows = [];
         const bRows = [];
+        let matchedDataRows = 0;
 
         for (let r = 0; r < rowsCount; r++) {
-          const absR = RANGE.r1 + r;
           const resolvedNetCell = getResolvedCell(ws, r, 0, ownerMap);
-          const catCell = ws[XLSX.utils.encode_cell({ r: absR, c: RANGE.c1 + 1 })];
+          const resolvedCatCell = getResolvedCell(ws, r, 1, ownerMap);
 
-          const rowNet = resolvedNetCell && resolvedNetCell.v != null ? String(resolvedNetCell.v).trim() : "";
-          const rowCat = catCell && catCell.v != null ? String(catCell.v).trim() : "";
+          const rowNet = resolvedNetCell && resolvedNetCell.v != null ? String(resolvedNetCell.v).trim().replace(/\s+/g, " ") : "";
+          const rowCat = resolvedCatCell && resolvedCatCell.v != null ? String(resolvedCatCell.v).trim().replace(/\s+/g, " ") : "";
 
           if (r >= 2) {
-            if (netFilter && rowNet !== netFilter) continue;
-            if (catFilter && rowCat !== catFilter) continue;
+            if (netFilter && normKey(rowNet) !== normKey(netFilter)) continue;
+            if (catFilter && normKey(rowCat) !== normKey(catFilter)) continue;
+            matchedDataRows += 1;
           }
 
-          const lowNet = rowNet.toLowerCase();
-          const lowCat = rowCat.toLowerCase();
+          const lowNet = normKey(rowNet);
+          const lowCat = normKey(rowCat);
           let trClass = "";
           if (r === 0) trClass = "title-row";
           else if (r === 1) trClass = "header-row";
@@ -701,7 +723,7 @@
 
             const cell = (isFiltered && c === 0)
               ? resolvedNetCell
-              : ws[XLSX.utils.encode_cell({ r: absR, c: RANGE.c1 + c })];
+              : getCell(ws, r, c);
 
             if (r <= 1) {
               tds.push(e("th", props, cell && cell.v != null ? String(cell.v) : ""));
@@ -725,9 +747,17 @@
             }
           }
 
-          const tr = e("tr", { key: r, className: trClass }, tds);
+          const tr = e("tr", { key: r, className: trClass, style: { animationDelay: `${Math.min(r * 14, 320)}ms` } }, tds);
           if (r <= 1) hRows.push(tr);
           else bRows.push(tr);
+        }
+
+        if (isFiltered && matchedDataRows === 0) {
+          bRows.push(
+            e("tr", { key: "empty", className: "empty-row" },
+              e("td", { colSpan: colsCount }, "No matching rows for the selected Network and Product Category.")
+            )
+          );
         }
 
         return { headRows: hRows, bodyRows: bRows };
@@ -735,15 +765,8 @@
 
       return e("div", { className: "container" },
         e("div", { className: "titlebar" },
-          e("div", { className: "brand-logo-wrap" },
-            logoBroken
-              ? e("span", { className: "brand-fallback" }, "WALTON")
-              : e("img", {
-                  className: "brand-logo",
-                  src: WALTON_LOGO_URL,
-                  alt: "Walton Logo",
-                  onError: () => setLogoBroken(true)
-                })
+          e("div", { className: "brand-mark-wrap" },
+            e("img", { className: "brand-mark", src: WALTON_MARK_SVG_DATA, alt: "Walton Mark" })
           ),
           e("h1", { id: "reportTitle" }, "WEAP DASHBOARD")
         ),
