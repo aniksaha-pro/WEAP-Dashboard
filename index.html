@@ -234,7 +234,28 @@
       transform: translateY(-2px);
       box-shadow: 0 8px 20px rgba(15, 23, 42, 0.1);
     }
-    .chart-box { width: 100%; height: 355px; }
+    .chart-box { width: 100%; height: 370px; }
+
+    /* Premium chart presentation */
+    .chart-card {
+      background: linear-gradient(145deg, #ffffff 0%, #f8fafc 100%);
+      border: 1px solid #dbe4ef;
+      border-radius: 14px;
+      padding: 12px 14px 8px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.07);
+    }
+    .chart-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 30px rgba(15, 23, 42, 0.11);
+    }
+    .highcharts-background { fill: transparent; }
+    .highcharts-tooltip-box {
+      fill: #0f172a;
+      fill-opacity: 0.96;
+      stroke: #334155;
+      stroke-width: 1px;
+      rx: 8px;
+    }
 
     .report-footer {
       border-top: 1px solid #e2e8f0;
@@ -250,7 +271,7 @@
     @media (max-width: 640px) {
       .toolbar select, .btn { width: 100%; min-width: unset; }
       .charts-section { grid-template-columns: 1fr; padding: 4px 6px 8px; }
-      .chart-box { height: 310px; }
+      .chart-box { height: 340px; }
       table { min-width: 580px; }
     }
 
@@ -506,82 +527,139 @@
 
         const { barSeries, pieSeries } = chartData;
 
-        // 2D Horizontal Bar Chart: 1st Target, 2nd Achievement (overlaid), 3rd Collection (below)
+        // Premium grouped horizontal bars: 1st Target, 2nd Achievement, 3rd Collection
+        // grouping:true places the three series in a clear, consistent top-to-bottom sequence.
         barInstance.current = Highcharts.chart(barChartRef.current, {
           chart: {
             type: "bar",
             backgroundColor: "transparent",
-            spacing: [14, 10, 6, 6],
-            marginTop: 46,
-            animation: { duration: 500 }
+            spacing: [18, 18, 10, 8],
+            marginTop: 54,
+            animation: { duration: 650 },
+            style: { fontFamily: '"Segoe UI", system-ui, -apple-system, sans-serif' }
           },
           title: {
             text: "Target vs. Achievement vs. Collection",
             align: "center",
-            floating: false,
-            margin: 12,
-            style: { color: "#0f172a", fontSize: "14px", fontWeight: "700" }
+            margin: 20,
+            style: {
+              color: "#172033",
+              fontSize: "15px",
+              fontWeight: "750",
+              letterSpacing: "0.1px"
+            }
           },
           xAxis: {
             categories: barSeries.map(d => d.label),
             lineWidth: 0,
             tickLength: 0,
             gridLineWidth: 0,
-            labels: { style: { color: "#0f172a", fontWeight: "700", fontSize: "12px" } }
+            labels: {
+              style: {
+                color: "#263449",
+                fontWeight: "700",
+                fontSize: "12px"
+              }
+            }
           },
           yAxis: {
             title: { text: null },
-            gridLineWidth: 0,
+            min: 0,
+            gridLineWidth: 1,
+            gridLineColor: "#e9eef5",
             lineWidth: 0,
-            labels: { enabled: false }
+            labels: {
+              enabled: true,
+              style: { color: "#8491a5", fontSize: "10px" },
+              formatter: function () {
+                return Highcharts.numberFormat(this.value, 0, ".", ",");
+              }
+            }
           },
           tooltip: {
-            shared: true,
+            shared: false,
+            useHTML: true,
+            backgroundColor: "#101c2e",
+            borderColor: "#263b56",
+            borderRadius: 9,
+            shadow: { color: "rgba(15,23,42,0.20)", offsetX: 0, offsetY: 5, opacity: 0.16, width: 10 },
+            style: { color: "#ffffff", fontSize: "12px" },
             formatter: function () {
-              let out = `<b>${this.x}</b><br/>`;
-              this.points.forEach(pt => {
-                out += `<span style="color:${pt.color}">●</span> ${pt.series.name}: <b>${fmtNumPlain(pt.y)}</b><br/>`;
-              });
-              return out;
+              return `<div style="padding:3px 5px;min-width:150px">
+                <div style="font-weight:700;margin-bottom:6px;color:#dbeafe">${this.x}</div>
+                <div><span style="color:${this.color}">●</span> ${this.series.name}
+                <b style="float:right;margin-left:14px">${fmtNumPlain(this.y)}</b></div>
+              </div>`;
             }
           },
           legend: {
             align: "center",
             verticalAlign: "bottom",
-            margin: 4,
-            itemStyle: { color: "#0f172a", fontWeight: "600", fontSize: "11px" }
+            layout: "horizontal",
+            itemDistance: 22,
+            margin: 12,
+            symbolRadius: 5,
+            symbolHeight: 9,
+            symbolWidth: 9,
+            itemStyle: {
+              color: "#475569",
+              fontWeight: "650",
+              fontSize: "11px"
+            },
+            itemHoverStyle: { color: "#0f172a" }
           },
           plotOptions: {
-            bar: {
-              grouping: false,
-              shadow: false,
+            series: {
+              grouping: true,
+              pointWidth: 13,
+              pointPadding: 0.10,
+              groupPadding: 0.18,
               borderWidth: 0,
-              borderRadius: 2,
-              animation: { duration: 500 }
+              borderRadius: 5,
+              shadow: {
+                color: "rgba(15,23,42,0.12)",
+                offsetX: 1,
+                offsetY: 2,
+                opacity: 0.12,
+                width: 3
+              },
+              animation: { duration: 650 },
+              states: {
+                hover: { brightness: 0.08 },
+                inactive: { opacity: 0.72 }
+              }
+            },
+            bar: {
+              grouping: true,
+              borderWidth: 0
             }
           },
           credits: { enabled: false },
+          accessibility: { enabled: true },
           series: [
             {
               name: "Target",
-              color: "#4472c4",
-              data: barSeries.map(d => d.target),
-              pointPadding: 0.16,
-              pointPlacement: -0.2
+              color: {
+                linearGradient: { x1: 0, y1: 0, x2: 1, y2: 0 },
+                stops: [[0, "#3159a6"], [1, "#4f83df"]]
+              },
+              data: barSeries.map(d => d.target)
             },
             {
               name: "Achievement",
-              color: "#ed7d31",
-              data: barSeries.map(d => d.achieve),
-              pointPadding: 0.3,
-              pointPlacement: -0.2
+              color: {
+                linearGradient: { x1: 0, y1: 0, x2: 1, y2: 0 },
+                stops: [[0, "#d96b25"], [1, "#f39a50"]]
+              },
+              data: barSeries.map(d => d.achieve)
             },
             {
               name: "Collection",
-              color: "#0d9488",
-              data: barSeries.map(d => d.collection),
-              pointPadding: 0.25,
-              pointPlacement: 0.25
+              color: {
+                linearGradient: { x1: 0, y1: 0, x2: 1, y2: 0 },
+                stops: [[0, "#078477"], [1, "#20ad9b"]]
+              },
+              data: barSeries.map(d => d.collection)
             }
           ]
         });
