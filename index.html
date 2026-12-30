@@ -1017,7 +1017,7 @@
               if (c === 0 && text) {
                 tds.push(e("td", { ...props, className: isPicked("net", m.netKey) ? `${cls} highlight` : cls },
                   pickButton("net", m.netKey, text)));
-              } else if (c === 1 && text && !m.catKey.startsWith("total ") && (m.catKey !== "total" || isTotalBlock(m.netKey))) {
+              } else if (c === 1 && text && m.catKey !== "total" && !m.catKey.startsWith("total ")) {
                 tds.push(e("td", { ...props, className: cls }, pickButton("cat", m.catKey, text)));
               } else {
                 tds.push(e("td", { ...props, className: cls }, text));
