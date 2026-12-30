@@ -139,9 +139,8 @@
     }
 
     .table-wrap {
-      overflow: auto;
-      max-height: 85vh;
-      margin: clamp(9px, 1.2vw, 15px);
+      overflow-x: auto;
+      padding: clamp(9px, 1.2vw, 15px);
       scrollbar-color: #94a3b8 #eef2f7;
       scrollbar-width: thin;
       -webkit-overflow-scrolling: touch;
@@ -156,6 +155,7 @@
       background: #fff;
       border: 1px solid #dbe4ef;
       border-radius: 10px;
+      overflow: hidden;
       box-shadow: 0 5px 18px rgba(15, 23, 42, 0.055);
     }
 
@@ -194,9 +194,6 @@
       font-size: 16px;
       line-height: 1.25;
       white-space: normal;
-      position: sticky;
-      top: 0;
-      z-index: 3;
       border-color: #435a76;
       padding-top: 9px;
       padding-bottom: 9px;
@@ -212,6 +209,20 @@
     tr.subtotal td, tr.subtotal td.net-name { background: #fff2e9; color: #783b17; font-weight: 750; border-top: 1px solid #f2c8ad; }
     tr.monthly-sub td, tr.monthly-sub td.net-name { background: #e8effa; color: #1e3a5f; font-weight: 750; }
     tr.grand-total td, tr.grand-total td.net-name { background: #d7e4f5; color: #142d4d; font-weight: 850; border-top: 2px solid #9bb6d8; }
+
+    .pick-btn {
+      font: inherit;
+      color: inherit;
+      background: rgba(255, 255, 255, 0.75);
+      border: 1px solid #cbd5e1;
+      border-radius: 999px;
+      padding: 1px 10px;
+      cursor: pointer;
+    }
+    .pick-btn:hover, .pick-btn:focus-visible { border-color: #2563eb; color: #1d4ed8; }
+    .pick-btn.active { background: #2563eb; border-color: #2563eb; color: #ffffff; }
+    tbody tr.highlight td:not(.net-name) { background-color: #fef08a !important; }
+    tbody td.net-name.highlight { background-color: #fef08a !important; }
 
     .bar-cell {
       position: relative;
@@ -302,8 +313,6 @@
 
     @media print {
       body { padding: 0; background: #fff; }
-      .table-wrap { max-height: none; overflow: visible; }
-      .header-row th { position: static; }
       .toolbar, .error-banner { display: none !important; }
       .container { box-shadow: none; border: none; animation: none; }
       .chart-card, .bar-fill { break-inside: avoid; box-shadow: none; animation: none; }
@@ -476,6 +485,7 @@
       const [errorMsg, setErrorMsg] = useState("");
       const [netFilter, setNetFilter] = useState("");
       const [catFilter, setCatFilter] = useState("");
+      const [picked, setPicked] = useState(null); // { type: "net" | "cat", key }
 
       const barChartRef = useRef(null);
       const pieChartRef = useRef(null);
@@ -881,6 +891,14 @@
           if (hdrCell && String(hdrCell.v || "").includes("%")) pctCols.add(c);
         }
 
+        const isPicked = (type, key) => Boolean(picked && picked.type === type && picked.key === key);
+        const pickButton = (type, key, label) => e("button", {
+          type: "button",
+          className: isPicked(type, key) ? "pick-btn active" : "pick-btn",
+          "aria-pressed": isPicked(type, key),
+          onClick: () => setPicked(isPicked(type, key) ? null : { type, key })
+        }, label);
+
         const hRows = [];
         const bRows = [];
         let matched = 0;
@@ -915,7 +933,8 @@
             }
 
             if (isFiltered && c === 0) {
-              tds.push(e("td", { ...props, className: "net-name" }, m.resolvedNet));
+              tds.push(e("td", { ...props, className: isPicked("net", m.netKey) ? "net-name highlight" : "net-name" },
+                pickButton("net", m.netKey, m.resolvedNet)));
               continue;
             }
 
@@ -932,10 +951,18 @@
               );
             } else {
               const cls = c === 0 ? "net-name" : (cell && cell.t === "n" ? "num" : "txt");
-              tds.push(e("td", { ...props, className: cls }, text));
+              if (c === 0 && text) {
+                tds.push(e("td", { ...props, className: isPicked("net", m.netKey) ? `${cls} highlight` : cls },
+                  pickButton("net", m.netKey, text)));
+              } else if (c === 1 && text && m.catKey !== "total" && !m.catKey.startsWith("total ")) {
+                tds.push(e("td", { ...props, className: cls }, pickButton("cat", m.catKey, text)));
+              } else {
+                tds.push(e("td", { ...props, className: cls }, text));
+              }
             }
           }
 
+          if (m.r > 1 && (isPicked("net", m.netKey) || isPicked("cat", m.catKey))) trClass = `${trClass} highlight`.trim();
           const tr = e("tr", { key: `${netFilter}|${catFilter}|${m.r}`, className: trClass }, tds);
           if (m.r <= 1) hRows.push(tr);
           else bRows.push(tr);
@@ -950,7 +977,7 @@
         }
 
         return { headRows: hRows, bodyRows: bRows };
-      }, [sheetCtx, netFilter, catFilter]);
+      }, [sheetCtx, netFilter, catFilter, picked]);
 
       return e("div", { className: "container" },
         e("div", { className: "titlebar" },
@@ -979,7 +1006,7 @@
             e("option", { value: "" }, "All Product Categories"),
             categories.map(c => e("option", { key: c.key, value: c.key }, c.label))
           ),
-          e("button", { className: "btn btn-secondary", onClick: () => { setNetFilter(""); setCatFilter(""); } }, "Reset Filters"),
+          e("button", { className: "btn btn-secondary", onClick: () => { setNetFilter(""); setCatFilter(""); setPicked(null); } }, "Reset Filters"),
           e("button", { className: "btn", onClick: () => window.print() }, "Print / Save PDF")
         ),
         errorMsg && e("div", { className: "error-banner" }, errorMsg),
