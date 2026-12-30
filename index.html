@@ -250,43 +250,47 @@
     tbody tr.highlight td:not(.net-name) { background-color: #fef08a !important; }
     tbody td.net-name.highlight { background-color: #fef08a !important; }
 
-    /* WEAP Total block: cool indigo band with a navy name panel */
-    tr.monthly-sub td { background: #e6ebff; color: #1e2a6b; font-weight: 800; border-bottom-color: #c7d0f5; }
-    tr.monthly-sub td.net-name { background: linear-gradient(160deg, #312e81 0%, #1e1b4b 100%); color: #ffffff; border-top: 3px solid #d4a017; }
-    tr.monthly-sub .bar-fill { background: rgba(79, 70, 189, 0.24); }
+    /* WEAP Total block: the report's own blue-grey family */
+    tr.monthly-sub td { background: #e4ecf7; color: #142d4d; font-weight: 800; border-bottom-color: #c6d4e8; }
+    tr.monthly-sub td.net-name { background: #d3dfef; border-top: 2px solid #263b55; }
+    tr.monthly-sub .bar-fill { background: rgba(59, 100, 160, 0.20); }
 
-    /* Grand Total row: deep navy with gold figures */
+    /* Grand Total row: same navy as the column header */
     tr.grand-total td, tr.grand-total td.net-name {
-      background: #111c44;
-      color: #fde68a;
+      background: #263b55;
+      color: #ffffff;
       font-weight: 850;
-      font-size: 1.08em;
-      border-top: 3px solid #d4a017;
-      border-bottom: 3px solid #d4a017;
-      border-right-color: #2b3a6b;
-      padding-top: 10px;
-      padding-bottom: 10px;
+      font-size: 1.05em;
+      border-top: 2px solid #14243a;
+      border-right-color: #435a76;
+      padding-top: 9px;
+      padding-bottom: 9px;
     }
-    tr.grand-total .bar-fill { background: rgba(212, 160, 23, 0.38); }
+    tr.grand-total .bar-fill { background: rgba(147, 197, 253, 0.28); }
     tr.grand-total .bar-text { font-weight: 850; }
 
-    /* Gold badges for the two total labels */
+    /* Buttons for the two total labels */
     tr.monthly-sub td.net-name .pick-btn, tr.grand-total .pick-btn {
-      font-weight: 850;
+      font-weight: 800;
       letter-spacing: 0.04em;
       text-transform: uppercase;
-      color: #3b2a02;
-      background: linear-gradient(180deg, #fde68a 0%, #eab308 100%);
-      border-color: #b7860b;
       padding: 4px 16px 4px 12px;
-      box-shadow: 0 3px 10px rgba(212, 160, 23, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.6);
     }
-    tr.monthly-sub td.net-name .pick-btn::before, tr.grand-total .pick-btn::before { background: #713f12; }
+    tr.monthly-sub td.net-name .pick-btn {
+      color: #ffffff;
+      background: linear-gradient(180deg, #344b67 0%, #263b55 100%);
+      border-color: #1e2f47;
+    }
+    tr.monthly-sub td.net-name .pick-btn::before, tr.grand-total .pick-btn::before { background: #2563eb; }
+    tr.monthly-sub td.net-name .pick-btn::before { background: #93c5fd; }
     tr.monthly-sub td.net-name .pick-btn.active, tr.grand-total .pick-btn.active {
+      color: #ffffff;
+      background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);
       outline: 2px solid #ffffff;
-      outline-offset: 2px;
+      outline-offset: 1px;
     }
-    tr.grand-total.highlight td { color: #111c44; }
+    tr.monthly-sub td.net-name .pick-btn.active::before, tr.grand-total .pick-btn.active::before { background: #fde047; }
+    tr.grand-total.highlight td { color: #142d4d; }
     table { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 
     .bar-cell {
