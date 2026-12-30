@@ -211,16 +211,42 @@
     tr.grand-total td, tr.grand-total td.net-name { background: #d7e4f5; color: #142d4d; font-weight: 850; border-top: 2px solid #9bb6d8; }
 
     .pick-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
       font: inherit;
-      color: inherit;
-      background: rgba(255, 255, 255, 0.75);
-      border: 1px solid #cbd5e1;
+      font-weight: 650;
+      color: #1e3a5f;
+      background: linear-gradient(180deg, #ffffff 0%, #eef3fa 100%);
+      border: 1px solid #c9d6e8;
       border-radius: 999px;
-      padding: 1px 10px;
+      padding: 2px 12px 2px 9px;
       cursor: pointer;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.10), inset 0 1px 0 #ffffff;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
     }
-    .pick-btn:hover, .pick-btn:focus-visible { border-color: #2563eb; color: #1d4ed8; }
-    .pick-btn.active { background: #2563eb; border-color: #2563eb; color: #ffffff; }
+    .pick-btn::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #94a3b8;
+      transition: background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .pick-btn:hover {
+      transform: translateY(-1px);
+      border-color: #7ea2d6;
+      box-shadow: 0 4px 10px rgba(30, 64, 175, 0.18), inset 0 1px 0 #ffffff;
+    }
+    .pick-btn:hover::before { background: #2563eb; }
+    .pick-btn:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+    .pick-btn.active {
+      color: #ffffff;
+      background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);
+      border-color: #1e3a8a;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+    .pick-btn.active::before { background: #fde047; box-shadow: 0 0 0 3px rgba(253, 224, 71, 0.28); }
     tbody tr.highlight td:not(.net-name) { background-color: #fef08a !important; }
     tbody td.net-name.highlight { background-color: #fef08a !important; }
 
@@ -323,17 +349,6 @@
     .title-row th { font-size: 20px; }
     .header-row th { font-size: 16px; white-space: normal; }
 
-    /* Frozen column header: the table scrolls inside its own box */
-    .table-wrap { overflow: auto; max-height: 100vh; padding-top: 0; margin-top: clamp(9px, 1.2vw, 15px); }
-    table { overflow: visible; }
-    .header-row th { position: sticky; top: 0; z-index: 5; }
-    .title-row th { border-radius: 9px 9px 0 0; }
-    tbody tr:last-child td:last-child { border-bottom-right-radius: 9px; }
-
-    @media print {
-      .table-wrap { overflow: visible; max-height: none; }
-      .header-row th { position: static; }
-    }
   </style>
 </head>
 <body>
@@ -1026,7 +1041,7 @@
           )
         ),
         e("footer", { className: "report-footer" },
-          "Prepared & Maintained by ",
+          "Report Prepared & Maintained by ",
           e("strong", null, "Anik Saha (43451)")
         )
       );
