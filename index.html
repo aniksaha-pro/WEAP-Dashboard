@@ -250,6 +250,56 @@
     tbody tr.highlight td:not(.net-name) { background-color: #fef08a !important; }
     tbody td.net-name.highlight { background-color: #fef08a !important; }
 
+    /* WEAP Total block: teal, so it stands apart from the peach network subtotals */
+    tbody tr.monthly-sub td { background: #e3f6f3; color: #0b4f4a; border-bottom-color: #b7e2dc; font-weight: 800; }
+    tbody tr.monthly-sub td.net-name { background: linear-gradient(160deg, #0f766e 0%, #115e59 100%); }
+    tbody tr.monthly-sub .bar-fill { background: rgba(13, 148, 136, 0.24); }
+    tbody tr.monthly-sub .bar-text { font-weight: 800; }
+    tbody td.net-name .pick-btn { white-space: nowrap; }
+    tbody tr.monthly-sub td.net-name .pick-btn {
+      font-size: 1.08em;
+      font-weight: 850;
+      color: #3b2a00;
+      background: linear-gradient(180deg, #fde68a 0%, #f5b928 100%);
+      border-color: #fcd34d;
+      padding: 5px 16px 5px 12px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+    }
+    tbody tr.monthly-sub td.net-name .pick-btn::before { background: #78350f; }
+
+    /* Grand total: deep navy band with gold lines */
+    tbody tr.grand-total td, tbody tr.grand-total td.net-name {
+      background: linear-gradient(180deg, #172b4d 0%, #0b1730 100%);
+      color: #ffffff;
+      font-weight: 850;
+      font-size: 1.08em;
+      border-top: 3px solid #f5b928;
+      border-bottom: 3px solid #f5b928;
+      border-right-color: #2b4270;
+      padding-top: 10px;
+      padding-bottom: 10px;
+    }
+    tbody tr.grand-total .bar-fill { background: rgba(245, 185, 40, 0.38); }
+    tbody tr.grand-total .bar-text { font-weight: 850; }
+    tbody tr.grand-total .pick-btn {
+      font-weight: 850;
+      color: #3b2a00;
+      background: linear-gradient(180deg, #fde68a 0%, #f5b928 100%);
+      border-color: #fcd34d;
+      padding: 4px 18px 4px 12px;
+    }
+    tbody tr.grand-total .pick-btn::before { background: #78350f; }
+
+    /* Selected state on the two total styles */
+    tbody tr.monthly-sub.highlight td:not(.net-name) { color: #0b4f4a; }
+    tbody tr.grand-total.highlight td { background: #fef08a !important; color: #172b4d; }
+    tbody tr.monthly-sub td.net-name .pick-btn.active,
+    tbody tr.grand-total .pick-btn.active {
+      color: #ffffff;
+      background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);
+      border-color: #ffffff;
+    }
+
     .bar-cell {
       position: relative;
       min-width: 68px;
@@ -338,6 +388,7 @@
     }
 
     @media print {
+      tbody tr.monthly-sub td, tbody tr.grand-total td { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       body { padding: 0; background: #fff; }
       .toolbar, .error-banner { display: none !important; }
       .container { box-shadow: none; border: none; animation: none; }
@@ -394,6 +445,11 @@
 
     function normKey(name) {
       return String(name || "").replace(/\u00a0/g, " ").trim().toLowerCase().replace(/\s+/g, " ");
+    }
+
+    // The summary block at the bottom of the sheet ("WEAP Total", earlier "Monthly Total").
+    function isSummaryNet(key) {
+      return key.includes("weap total") || key.includes("monthly total");
     }
 
     function toNum(cell) {
@@ -546,10 +602,10 @@
 
         for (const m of sheetCtx.rowMeta) {
           if (m.r < 2) continue;
-          if (m.resolvedNet && !m.netKey.includes("monthly total") && !m.catKey.startsWith("total ") && !netMap.has(m.netKey)) {
+          if (m.resolvedNet && !isSummaryNet(m.netKey) && !m.catKey.startsWith("total ") && !netMap.has(m.netKey)) {
             netMap.set(m.netKey, m.resolvedNet);
           }
-          if (m.resolvedCat && !m.catKey.startsWith("total ") && !m.netKey.includes("monthly total") && !catMap.has(m.catKey)) {
+          if (m.resolvedCat && !m.catKey.startsWith("total ") && !isSummaryNet(m.netKey) && !catMap.has(m.catKey)) {
             catMap.set(m.catKey, m.resolvedCat);
           }
         }
@@ -567,7 +623,7 @@
 
         for (const m of rowMeta) {
           if (m.r < 2) continue;
-          if (!m.resolvedNet || m.netKey.includes("monthly total")) continue;
+          if (!m.resolvedNet || isSummaryNet(m.netKey)) continue;
           if (!matchesFilter(m, netFilter, catFilter)) continue;
 
           const isSubtotal = m.catKey.startsWith("total ");
@@ -927,8 +983,8 @@
           let trClass = "";
           if (m.r === 0) trClass = "title-row";
           else if (m.r === 1) trClass = "header-row";
-          else if (m.netKey.includes("monthly total") && m.catKey === "total") trClass = "grand-total";
-          else if (m.netKey.includes("monthly total")) trClass = "monthly-sub";
+          else if (isSummaryNet(m.netKey) && m.catKey === "total") trClass = "grand-total";
+          else if (isSummaryNet(m.netKey)) trClass = "monthly-sub";
           else if (m.catKey.startsWith("total ")) trClass = "subtotal";
 
           const tds = [];
@@ -969,7 +1025,7 @@
               if (c === 0 && text) {
                 tds.push(e("td", { ...props, className: isPicked("net", m.netKey) ? `${cls} highlight` : cls },
                   pickButton("net", m.netKey, text)));
-              } else if (c === 1 && text && m.catKey !== "total" && !m.catKey.startsWith("total ")) {
+              } else if (c === 1 && text && !m.catKey.startsWith("total ")) {
                 tds.push(e("td", { ...props, className: cls }, pickButton("cat", m.catKey, text)));
               } else {
                 tds.push(e("td", { ...props, className: cls }, text));
