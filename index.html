@@ -424,6 +424,7 @@
 
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
   <script src="https://code.highcharts.com/highcharts.js"></script>
+  <script src="https://code.highcharts.com/modules/pattern-fill.js"></script>
   <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
   <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
 
@@ -839,6 +840,17 @@
         });
         const signedHtml = (v) => `<span style="color:${v < 0 ? "#15803d" : "#0f172a"}">${fmtNumPlain(v)}</span>`;
 
+        // Negative balances: green diagonal stripes, so they stand apart even in print or greyscale.
+        const negativeFill = {
+          pattern: {
+            path: { d: "M 0 8 L 8 0 M -2 2 L 2 -2 M 6 10 L 10 6", stroke: "#15803d", strokeWidth: 3 },
+            width: 8,
+            height: 8,
+            backgroundColor: "#dcfce7"
+          }
+        };
+        const negBadge = (v) => v < 0 ? `<span style="color:#15803d;font-weight:800">▼ </span>` : "";
+
         // The network holding the highest balance is always red.
         const topBalance = Math.max(...pieSeries.map(d => d.balance));
 
@@ -894,6 +906,7 @@
                 <div style="font-weight:700;margin-bottom:6px;color:#dbeafe">${this.point.name}</div>
                 <div>Balance <b style="float:right;margin-left:14px;color:${this.point.options.rawBalance < 0 ? "#4ade80" : "#ffffff"}">${fmtNumPlain(this.point.options.rawBalance)}</b></div>
                 <div>Share <b style="float:right;margin-left:14px">${this.percentage.toFixed(1)}%</b></div>
+                ${this.point.options.rawBalance < 0 ? `<div style="margin-top:5px;color:#4ade80;font-weight:700">▼ Negative balance</div>` : ""}
               </div>`;
             }
           },
@@ -909,7 +922,7 @@
             itemMarginBottom: 2,
             itemStyle: { color: "#334155", fontSize: big ? "15px" : "11px", fontWeight: "600" },
             labelFormatter: function () {
-              return `<span style="display:inline-block;width:${big ? 66 : 46}px">${this.name}</span>` +
+              return `<span style="display:inline-block;width:${big ? 66 : 46}px">${negBadge(this.options.rawBalance)}${this.name}</span>` +
                 `<span style="display:inline-block;width:${big ? 116 : 82}px;text-align:right;font-variant-numeric:tabular-nums">${signedHtml(this.options.rawBalance)}</span>` +
                 `<span style="display:inline-block;width:${big ? 60 : 44}px;text-align:right;color:#64748b">${(this.percentage || 0).toFixed(1)}%</span>`;
             }
@@ -950,7 +963,7 @@
                   verticalAlign: "bottom",
                   itemDistance: 10,
                   labelFormatter: function () {
-                    return `${this.name} <span style="color:#64748b">${(this.percentage || 0).toFixed(1)}%</span>`;
+                    return `${negBadge(this.options.rawBalance)}${this.name} <span style="color:#64748b">${(this.percentage || 0).toFixed(1)}%</span>`;
                   }
                 }
               }
@@ -964,9 +977,13 @@
                 name: d.label,
                 y: Math.abs(d.balance),
                 rawBalance: d.balance,
-                color: shade(d.balance === topBalance && topBalance > 0
-                  ? "#dc2626"
-                  : palette[PIE_NETWORK_ORDER.indexOf(d.label) % palette.length])
+                color: d.balance < 0
+                  ? negativeFill
+                  : shade(d.balance === topBalance && topBalance > 0
+                    ? "#dc2626"
+                    : palette[PIE_NETWORK_ORDER.indexOf(d.label) % palette.length]),
+                // Pull negative slices out of the donut with a dashed green outline.
+                ...(d.balance < 0 ? { sliced: true, borderColor: "#14532d", borderWidth: 2, dashStyle: "ShortDash" } : {})
               }))
             }
           ]
