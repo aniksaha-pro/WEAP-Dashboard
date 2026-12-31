@@ -435,7 +435,8 @@
     document.getElementById("faviconLink").href = WALTON_LOGO_SRC;
     const EXCEL_FILE = "Target Achivement - Analysis Report.xlsx";
     const SHEET_NAME = "WEAP WEB";
-    let RANGE = { r1: 0, c1: 0, r2: 32, c2: 10 }; // Updated from the worksheet used range after loading.
+    const RANGE = { r1: 0, c1: 0, r2: 32, c2: 11 }; // WEAP WEB!A1:L33
+    const BALANCE_COL = 11; // column L: Total Balance
 
     const BAR_NETWORK_MAP = new Map([
       ["walton eap distributor", "EAPDN"],
@@ -493,7 +494,7 @@
 
       if (cell.t === "n" && typeof cell.v === "number") {
         if (hasPctFmt) {
-          const pct = Math.abs(cell.v) <= 2.5 ? cell.v * 100 : cell.v;
+          const pct = cell.v * 100;
           const match = cell.z && cell.z.match(/\.(\d+)%/);
           const decimals = match ? match[1].length : 0;
           return `${pct.toFixed(decimals)}%`;
@@ -515,7 +516,7 @@
 
     function percentBarWidth(cell) {
       if (!cell || typeof cell.v !== "number") return 0;
-      const pct = Math.abs(cell.v) <= 2.5 ? cell.v * 100 : cell.v;
+      const pct = cell.v * 100;
       return Math.max(0, Math.min(100, pct));
     }
 
@@ -605,13 +606,6 @@
             if (!matchedName) throw new Error(`Sheet "${SHEET_NAME}" not found.`);
 
             const ws = wb.Sheets[matchedName];
-            const used = ws["!ref"] ? XLSX.utils.decode_range(ws["!ref"]) : { e: { r: 33, c: 10 } };
-            // Stop at the last row that has data in columns A-K, so no blank rows show below "Total".
-            let lastRow = used.e.r;
-            const hasValue = (r) => Array.from({ length: 11 }, (_, c) => ws[XLSX.utils.encode_cell({ r, c })])
-              .some(cell => cell && cell.v != null && String(cell.v).trim() !== "");
-            while (lastRow > 1 && !hasValue(lastRow)) lastRow--;
-            RANGE = { r1: 0, c1: 0, r2: lastRow, c2: 10 };
             const { spanMap, skipSet } = buildMergeMaps(ws["!merges"] || []);
             const rowMeta = buildRowMeta(ws);
             setSheetCtx({ ws, spanMap, skipSet, rowMeta });
@@ -658,7 +652,7 @@
           const target = toNum(getCell(ws, m.r, 2));
           const achieve = toNum(getCell(ws, m.r, 5));
           const collection = toNum(getCell(ws, m.r, 8));
-          const balance = toNum(getCell(ws, m.r, 10));
+          const balance = toNum(getCell(ws, m.r, BALANCE_COL));
 
           const bCode = BAR_NETWORK_MAP.get(m.netKey);
           if (bCode) {
@@ -1098,7 +1092,7 @@
               } else if (c === 1 && text && m.catKey !== "total" && !m.catKey.startsWith("total ")) {
                 tds.push(e("td", { ...props, className: cls }, pickButton("cat", m.catKey, text)));
               } else {
-                const negBalance = c === 10 && cell && typeof cell.v === "number" && Math.round(cell.v) < 0;
+                const negBalance = c === BALANCE_COL && cell && typeof cell.v === "number" && Math.round(cell.v) < 0;
                 tds.push(e("td", { ...props, className: negBalance ? `${cls} neg-balance` : cls }, text));
               }
             }
