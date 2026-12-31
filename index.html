@@ -293,6 +293,31 @@
     tr.grand-total.highlight td { color: #142d4d; }
     table { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 
+    td.num.neg-balance { color: #15803d; }
+    tr.grand-total td.num.neg-balance { color: #86efac; }
+
+    /* Click a chart to enlarge it */
+    .chart-card { cursor: zoom-in; }
+    .chart-card:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+    .zoom-hint {
+      position: absolute; top: 8px; right: 10px; z-index: 2; pointer-events: none;
+      font-size: 0.7rem; font-weight: 600; color: #64748b;
+      background: #eef3fa; border: 1px solid #dbe4ef; border-radius: 999px; padding: 1px 9px;
+    }
+    .zoom-overlay {
+      position: fixed; inset: 0; z-index: 1000; padding: 2vh 2vw;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(11, 17, 32, 0.72);
+    }
+    .zoom-panel {
+      position: relative; width: 100%; max-width: 1400px; height: 92vh;
+      background: #ffffff; border-radius: 14px; padding: 46px 14px 14px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4);
+    }
+    .zoom-close { position: absolute; top: 10px; right: 12px; }
+    .zoom-chart { width: 100%; height: 100%; }
+    @media print { .zoom-overlay, .zoom-hint { display: none !important; } }
+
     .bar-cell {
       position: relative;
       min-width: 68px;
@@ -416,9 +441,17 @@
       ["walton eap distributor", "EAPDN"],
       ["safe eap dealer", "SEAP"],
       ["weap b2b sales", "B2B"],
-      ["robust dealer", "RDN"]
+      ["robust dealer", "RDN"],
+      ["global business development", "GBD"],
+      ["walton distributor", "WDN"],
+      ["walton plaza", "Plaza"],
+      ["walton electric solution", "ES"],
+      ["marcel distributor", "MDN"],
+      ["csd network", "CSD"]
     ]);
-    const BAR_NETWORK_ORDER = ["EAPDN", "SEAP", "B2B", "RDN"];
+    const BAR_NETWORK_ORDER = ["EAPDN", "SEAP", "B2B", "RDN", "GBD", "WDN", "Plaza", "ES", "MDN", "CSD"];
+    // These appear in the bar chart only when Achieve (Total Sales) is not zero.
+    const BAR_NEEDS_SALES = new Set(["GBD", "WDN", "Plaza", "ES", "MDN", "CSD"]);
 
     const PIE_NETWORK_MAP = new Map([
       ["walton eap distributor", "EAPDN"],
@@ -554,6 +587,9 @@
       const pieChartRef = useRef(null);
       const barInstance = useRef(null);
       const pieInstance = useRef(null);
+      const [zoom, setZoom] = useState(null); // "bar" | "pie" | null
+      const zoomRef = useRef(null);
+      const chartBuilders = useRef(null);
 
       useEffect(() => {
         async function loadExcel() {
@@ -648,7 +684,9 @@
         }
 
         return {
-          barSeries: BAR_NETWORK_ORDER.filter(k => barMap.has(k)).map(k => barMap.get(k)),
+          barSeries: BAR_NETWORK_ORDER
+            .filter(k => barMap.has(k) && (!BAR_NEEDS_SALES.has(k) || Math.round(barMap.get(k).achieve) !== 0))
+            .map(k => barMap.get(k)),
           pieSeries: PIE_NETWORK_ORDER.filter(k => pieMap.has(k)).map(k => pieMap.get(k))
         };
       }, [sheetCtx, netFilter, catFilter]);
@@ -659,7 +697,7 @@
 
         // Premium grouped horizontal bars: 1st Target, 2nd Achievement, 3rd Collection
         // grouping:true places the three series in a clear, consistent top-to-bottom sequence.
-        barInstance.current = Highcharts.chart(barChartRef.current, {
+        const barOptions = (big) => ({
           chart: {
             type: "bar",
             backgroundColor: "transparent",
@@ -674,7 +712,7 @@
             margin: 20,
             style: {
               color: "#172033",
-              fontSize: "15px",
+              fontSize: big ? "20px" : "15px",
               fontWeight: "750",
               letterSpacing: "0.1px"
             }
@@ -688,7 +726,7 @@
               style: {
                 color: "#263449",
                 fontWeight: "700",
-                fontSize: "12px"
+                fontSize: big ? "15px" : "12px"
               }
             }
           },
@@ -700,7 +738,7 @@
             lineWidth: 0,
             labels: {
               enabled: true,
-              style: { color: "#8491a5", fontSize: "10px" },
+              style: { color: "#8491a5", fontSize: big ? "13px" : "10px" },
               formatter: function () {
                 return Highcharts.numberFormat(this.value, 0, ".", ",");
               }
@@ -737,16 +775,16 @@
             itemStyle: {
               color: "#475569",
               fontWeight: "650",
-              fontSize: "11px"
+              fontSize: big ? "14px" : "11px"
             },
             itemHoverStyle: { color: "#0f172a" }
           },
           plotOptions: {
             series: {
               grouping: true,
-              pointWidth: 13,
-              pointPadding: 0.10,
-              groupPadding: 0.18,
+              maxPointWidth: big ? 24 : 13,
+              pointPadding: 0.06,
+              groupPadding: 0.12,
               borderWidth: 0,
               borderRadius: 5,
               shadow: {
@@ -798,7 +836,7 @@
         });
 
         const palette = [
-          "#1e40af", "#0d9488", "#d97706", "#7c3aed", "#dc2626",
+          "#1e40af", "#0d9488", "#d97706", "#7c3aed", "#92400e",
           "#0284c7", "#059669", "#ea580c", "#4f46e5", "#65a30d", "#64748b"
         ];
         const shade = (hex) => ({
@@ -807,8 +845,11 @@
         });
         const signedHtml = (v) => `<span style="color:${v < 0 ? "#15803d" : "#0f172a"}">${fmtNumPlain(v)}</span>`;
 
+        // The network holding the highest balance is always red.
+        const topBalance = Math.max(...pieSeries.map(d => d.balance));
+
         // Writes the net balance of the visible slices in the middle of the donut.
-        function drawCenter() {
+        function makeCenter(big) { return function drawCenter() {
           const chart = this;
           const series = chart.series[0];
           if (chart.centerLabels) chart.centerLabels.forEach(el => el.destroy());
@@ -819,34 +860,34 @@
           const y = chart.plotTop + series.center[1];
           const total = series.points.reduce((sum, p) => sum + (p.visible ? p.options.rawBalance : 0), 0);
           const inner = series.center[3];
-          const valueSize = Math.max(11, Math.min(18, inner / 8.5));
+          const valueSize = Math.max(11, Math.min(big ? 34 : 18, inner / 8.5));
 
           chart.centerLabels = [
             chart.renderer.text("NET BALANCE", x, y - 6)
               .attr({ align: "center", zIndex: 5 })
-              .css({ color: "#64748b", fontSize: "10px", fontWeight: "700", letterSpacing: "1.2px" })
+              .css({ color: "#64748b", fontSize: big ? "14px" : "10px", fontWeight: "700", letterSpacing: "1.2px" })
               .add(),
             chart.renderer.text(fmtNumPlain(total), x, y + valueSize)
               .attr({ align: "center", zIndex: 5 })
               .css({ color: total < 0 ? "#15803d" : "#0f172a", fontSize: `${valueSize}px`, fontWeight: "800" })
               .add()
           ];
-        }
+        }; }
 
-        pieInstance.current = Highcharts.chart(pieChartRef.current, {
+        const pieOptions = (big) => ({
           chart: {
             type: "pie",
             backgroundColor: "transparent",
             spacing: [14, 8, 8, 8],
             animation: { duration: 600 },
             style: { fontFamily: '"Segoe UI", system-ui, -apple-system, sans-serif' },
-            events: { render: drawCenter }
+            events: { render: makeCenter(big) }
           },
           title: {
             text: "Total Balance by Network",
             align: "center",
             margin: 8,
-            style: { color: "#172033", fontSize: "15px", fontWeight: "750" }
+            style: { color: "#172033", fontSize: big ? "20px" : "15px", fontWeight: "750" }
           },
           tooltip: {
             useHTML: true,
@@ -872,11 +913,11 @@
             symbolWidth: 10,
             itemMarginTop: 2,
             itemMarginBottom: 2,
-            itemStyle: { color: "#334155", fontSize: "11px", fontWeight: "600" },
+            itemStyle: { color: "#334155", fontSize: big ? "15px" : "11px", fontWeight: "600" },
             labelFormatter: function () {
-              return `<span style="display:inline-block;width:46px">${this.name}</span>` +
-                `<span style="display:inline-block;width:82px;text-align:right;font-variant-numeric:tabular-nums">${signedHtml(this.options.rawBalance)}</span>` +
-                `<span style="display:inline-block;width:44px;text-align:right;color:#64748b">${(this.percentage || 0).toFixed(1)}%</span>`;
+              return `<span style="display:inline-block;width:${big ? 66 : 46}px">${this.name}</span>` +
+                `<span style="display:inline-block;width:${big ? 116 : 82}px;text-align:right;font-variant-numeric:tabular-nums">${signedHtml(this.options.rawBalance)}</span>` +
+                `<span style="display:inline-block;width:${big ? 60 : 44}px;text-align:right;color:#64748b">${(this.percentage || 0).toFixed(1)}%</span>`;
             }
           },
           plotOptions: {
@@ -901,7 +942,7 @@
                 formatter: function () {
                   return this.percentage >= 6 ? `${this.percentage.toFixed(0)}%` : null;
                 },
-                style: { fontSize: "10.5px", fontWeight: "700", color: "#ffffff", textOutline: "none" }
+                style: { fontSize: big ? "15px" : "10.5px", fontWeight: "700", color: "#ffffff", textOutline: "none" }
               }
             }
           },
@@ -929,11 +970,23 @@
                 name: d.label,
                 y: Math.abs(d.balance),
                 rawBalance: d.balance,
-                color: shade(palette[PIE_NETWORK_ORDER.indexOf(d.label) % palette.length])
+                color: shade(d.balance === topBalance && topBalance > 0
+                  ? "#dc2626"
+                  : palette[PIE_NETWORK_ORDER.indexOf(d.label) % palette.length])
               }))
             }
           ]
         });
+
+        // In the small view any click enlarges; slices and legends respond in the large view.
+        const smallBar = barOptions(false);
+        smallBar.plotOptions.series.events = { legendItemClick: () => false };
+        const smallPie = pieOptions(false);
+        smallPie.plotOptions.pie.allowPointSelect = false;
+        smallPie.plotOptions.pie.point = { events: { legendItemClick: () => false } };
+        barInstance.current = Highcharts.chart(barChartRef.current, smallBar);
+        pieInstance.current = Highcharts.chart(pieChartRef.current, smallPie);
+        chartBuilders.current = { bar: barOptions, pie: pieOptions };
 
         // Destroy here only, and clear the refs. Destroying a chart twice throws and blanks the page.
         return () => {
@@ -941,6 +994,31 @@
           if (pieInstance.current) { pieInstance.current.destroy(); pieInstance.current = null; }
         };
       }, [sheetCtx, chartData]);
+
+      useEffect(() => {
+        if (!zoom || !zoomRef.current || !chartBuilders.current) return;
+        const chart = Highcharts.chart(zoomRef.current, chartBuilders.current[zoom](true));
+        const onKey = (ev) => { if (ev.key === "Escape") setZoom(null); };
+        document.addEventListener("keydown", onKey);
+        document.body.style.overflow = "hidden";
+        return () => {
+          document.removeEventListener("keydown", onKey);
+          document.body.style.overflow = "";
+          chart.destroy();
+        };
+      }, [zoom, sheetCtx, chartData]);
+
+      const zoomCard = (type, label, ref) => e("div", {
+          className: "chart-card",
+          role: "button",
+          tabIndex: 0,
+          "aria-label": `Enlarge ${label}`,
+          onClick: () => setZoom(type),
+          onKeyDown: (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); setZoom(type); } }
+        },
+        e("span", { className: "zoom-hint" }, "⤢ Enlarge"),
+        e("div", { className: "chart-box", ref })
+      );
 
       const { headRows, bodyRows } = useMemo(() => {
         if (!sheetCtx) return { headRows: [], bodyRows: [] };
@@ -1020,7 +1098,8 @@
               } else if (c === 1 && text && m.catKey !== "total" && !m.catKey.startsWith("total ")) {
                 tds.push(e("td", { ...props, className: cls }, pickButton("cat", m.catKey, text)));
               } else {
-                tds.push(e("td", { ...props, className: cls }, text));
+                const negBalance = c === 10 && cell && typeof cell.v === "number" && Math.round(cell.v) < 0;
+                tds.push(e("td", { ...props, className: negBalance ? `${cls} neg-balance` : cls }, text));
               }
             }
           }
@@ -1042,7 +1121,7 @@
         return { headRows: hRows, bodyRows: bRows };
       }, [sheetCtx, netFilter, catFilter, picked]);
 
-      return e("div", { className: "container" },
+      const page = e("div", { className: "container" },
         e("div", { className: "titlebar" },
           e("div", { className: "logo-slot" },
             e("img", { className: "brand-logo", src: WALTON_LOGO_SRC, alt: "Walton Logo" })
@@ -1081,16 +1160,22 @@
           )
         ),
         e("section", { className: "charts-section", "aria-label": "Report Charts" },
-          e("div", { className: "chart-card" },
-            e("div", { className: "chart-box", ref: barChartRef })
-          ),
-          e("div", { className: "chart-card" },
-            e("div", { className: "chart-box", ref: pieChartRef })
-          )
+          zoomCard("bar", "Target vs. Achievement vs. Collection chart", barChartRef),
+          zoomCard("pie", "Total Balance by Network chart", pieChartRef)
         ),
         e("footer", { className: "report-footer" },
           "Prepared & Maintained by ",
           e("strong", null, "Anik Saha (43451)")
+        )
+      );
+
+      return e(React.Fragment, null,
+        page,
+        zoom && e("div", { className: "zoom-overlay", onClick: (ev) => { if (ev.target === ev.currentTarget) setZoom(null); } },
+          e("div", { className: "zoom-panel", role: "dialog", "aria-modal": "true" },
+            e("button", { className: "btn btn-secondary zoom-close", autoFocus: true, onClick: () => setZoom(null) }, "✕ Close"),
+            e("div", { key: zoom, className: "zoom-chart", ref: zoomRef })
+          )
         )
       );
     }
