@@ -111,6 +111,26 @@
       cursor: pointer;
     }
 
+    .multi { position: relative; min-width: min(230px, 100%); }
+    .multi-toggle {
+      width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 6px 12px; border-radius: 6px; border: 1px solid #64748b; background: #ffffff;
+      color: var(--text); font: inherit; font-size: clamp(0.78rem, 1.1vw, 0.86rem); font-weight: 600; cursor: pointer;
+    }
+    .multi.has-value .multi-toggle { border-color: #2563eb; box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.35); }
+    .multi-panel {
+      position: absolute; top: calc(100% + 4px); left: 0; z-index: 50; min-width: 100%; max-height: 300px; overflow-y: auto;
+      background: #ffffff; border: 1px solid #cbd5e1; border-radius: 8px; box-shadow: 0 12px 28px rgba(15, 23, 42, 0.22);
+      padding: 4px; text-align: left;
+    }
+    .multi-option {
+      display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 5px; cursor: pointer;
+      color: var(--text); font-size: 0.84rem; font-weight: 600; white-space: nowrap;
+    }
+    .multi-option:hover { background: #eff6ff; }
+    .multi-option input { width: 15px; height: 15px; accent-color: #2563eb; cursor: pointer; margin: 0; }
+    .multi-option.all { border-bottom: 1px solid #e2e8f0; border-radius: 0; margin-bottom: 3px; }
+
     .btn {
       background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
       color: #ffffff;
@@ -399,7 +419,7 @@
     .report-footer strong { color: #0f172a; font-weight: 700; }
 
     @media (max-width: 640px) {
-      .toolbar select, .btn { width: 100%; min-width: unset; }
+      .multi, .btn { width: 100%; min-width: unset; }
       .charts-section { grid-template-columns: 1fr; padding: 4px 6px 8px; }
       .chart-box { height: 340px; }
       table { min-width: 580px; }
@@ -573,16 +593,54 @@
     }
 
     function matchesFilter(m, netFilterKey, catFilterKey) {
-      if (netFilterKey && m.netKey !== netFilterKey) return false;
-      if (catFilterKey && m.catKey !== catFilterKey) return false;
+      if (netFilterKey.length && !netFilterKey.includes(m.netKey)) return false;
+      if (catFilterKey.length && !catFilterKey.includes(m.catKey)) return false;
       return true;
+    }
+
+    // Dropdown with checkboxes. Nothing ticked means "all".
+    function MultiSelect({ label, allLabel, noun, options, selected, onChange }) {
+      const [open, setOpen] = useState(false);
+      const ref = useRef(null);
+
+      useEffect(() => {
+        if (!open) return;
+        const outside = (ev) => { if (ref.current && !ref.current.contains(ev.target)) setOpen(false); };
+        const esc = (ev) => { if (ev.key === "Escape") setOpen(false); };
+        document.addEventListener("mousedown", outside);
+        document.addEventListener("keydown", esc);
+        return () => {
+          document.removeEventListener("mousedown", outside);
+          document.removeEventListener("keydown", esc);
+        };
+      }, [open]);
+
+      const summary = !selected.length ? allLabel
+        : selected.length === 1 ? (options.find(o => o.key === selected[0]) || {}).label
+        : `${selected.length} ${noun} selected`;
+      const toggle = (key) => onChange(selected.includes(key) ? selected.filter(k => k !== key) : [...selected, key]);
+      const option = (key, text, checked, onTick, cls) => e("label", { key, className: cls },
+        e("input", { type: "checkbox", checked, onChange: onTick }),
+        text
+      );
+
+      return e("div", { className: selected.length ? "multi has-value" : "multi", ref },
+        e("button", { type: "button", className: "multi-toggle", "aria-label": label, "aria-expanded": open, onClick: () => setOpen(!open) },
+          e("span", null, summary),
+          e("span", { "aria-hidden": true }, open ? "▴" : "▾")
+        ),
+        open && e("div", { className: "multi-panel", role: "group", "aria-label": label },
+          option("__all", allLabel, !selected.length, () => onChange([]), "multi-option all"),
+          options.map(o => option(o.key, o.label, selected.includes(o.key), () => toggle(o.key), "multi-option"))
+        )
+      );
     }
 
     function WeapDashboard() {
       const [sheetCtx, setSheetCtx] = useState(null);
       const [errorMsg, setErrorMsg] = useState("");
-      const [netFilter, setNetFilter] = useState("");
-      const [catFilter, setCatFilter] = useState("");
+      const [netFilter, setNetFilter] = useState([]);
+      const [catFilter, setCatFilter] = useState([]);
       const [picked, setPicked] = useState(null); // { type: "net" | "cat", key }
 
       const barChartRef = useRef(null);
@@ -658,7 +716,7 @@
           const bCode = BAR_NETWORK_MAP.get(m.netKey);
           if (bCode) {
             const entry = barMap.get(bCode) || { label: bCode, target: 0, achieve: 0, collection: 0, hasSub: false };
-            if (isSubtotal && !catFilter) {
+            if (isSubtotal && !catFilter.length) {
               entry.target = target; entry.achieve = achieve; entry.collection = collection; entry.hasSub = true;
             } else if (!entry.hasSub) {
               entry.target += target; entry.achieve += achieve; entry.collection += collection;
@@ -669,7 +727,7 @@
           const pCode = PIE_NETWORK_MAP.get(m.netKey);
           if (pCode) {
             const entry = pieMap.get(pCode) || { label: pCode, balance: 0, hasSub: false };
-            if (isSubtotal && !catFilter) {
+            if (isSubtotal && !catFilter.length) {
               entry.balance = balance; entry.hasSub = true;
             } else if (!entry.hasSub) {
               entry.balance += balance;
@@ -1034,7 +1092,7 @@
       const { headRows, bodyRows } = useMemo(() => {
         if (!sheetCtx) return { headRows: [], bodyRows: [] };
         const { ws, spanMap, skipSet, rowMeta } = sheetCtx;
-        const isFiltered = Boolean(netFilter || catFilter);
+        const isFiltered = Boolean(netFilter.length || catFilter.length);
         const colsCount = RANGE.c2 - RANGE.c1 + 1;
 
         const pctCols = new Set();
@@ -1143,23 +1201,15 @@
           )
         ),
         e("div", { className: "toolbar" },
-          e("select", {
-            "aria-label": "Filter by Network",
-            value: netFilter,
-            onChange: ev => setNetFilter(ev.target.value)
-          },
-            e("option", { value: "" }, "All Networks"),
-            networks.map(n => e("option", { key: n.key, value: n.key }, n.label))
-          ),
-          e("select", {
-            "aria-label": "Filter by Product Category",
-            value: catFilter,
-            onChange: ev => setCatFilter(ev.target.value)
-          },
-            e("option", { value: "" }, "All Product Categories"),
-            categories.map(c => e("option", { key: c.key, value: c.key }, c.label))
-          ),
-          e("button", { className: "btn btn-secondary", onClick: () => { setNetFilter(""); setCatFilter(""); setPicked(null); } }, "Reset Filters"),
+          e(MultiSelect, {
+            label: "Filter by Network", allLabel: "All Networks", noun: "Networks",
+            options: networks, selected: netFilter, onChange: setNetFilter
+          }),
+          e(MultiSelect, {
+            label: "Filter by Product Category", allLabel: "All Product Categories", noun: "Categories",
+            options: categories, selected: catFilter, onChange: setCatFilter
+          }),
+          e("button", { className: "btn btn-secondary", onClick: () => { setNetFilter([]); setCatFilter([]); setPicked(null); } }, "Reset Filters"),
           e("button", { className: "btn", onClick: () => window.print() }, "Print / Save PDF")
         ),
         errorMsg && e("div", { className: "error-banner" }, errorMsg),
