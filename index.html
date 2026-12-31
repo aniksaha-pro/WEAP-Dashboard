@@ -636,6 +636,64 @@
       );
     }
 
+    // Totals for filtered views: amounts are added up, percentages are worked out again from those sums.
+    const SUM_COLS = [2, 3, 5, 7, 8, 11];                            // Target, Order, Sales, Undelivered, Collection, Balance
+    const RATIO_COLS = { 4: [3, 2], 6: [5, 2], 9: [8, 5], 10: [8, 2] }; // column: [numerator, denominator]
+
+    function totalRow(ws, rows, meta, netLabel, catLabel) {
+      const sum = (c) => rows.reduce((a, m) => a + toNum(getCell(ws, m.r, c)), 0);
+      const get = (c) => {
+        if (c === 0) return { t: "s", v: netLabel };
+        if (c === 1) return { t: "s", v: catLabel };
+        const z = (getCell(ws, rows[0].r, c) || {}).z;
+        if (SUM_COLS.includes(c)) return { t: "n", v: sum(c), z };
+        const [n, d] = RATIO_COLS[c] || [];
+        return { t: "n", v: d !== undefined && sum(d) ? sum(n) / sum(d) : 0, z };
+      };
+      return { m: meta, get };
+    }
+
+    // The sheet rows to display. When a filter is on, the sheet's fixed totals are replaced by calculated ones.
+    function buildViewRows(ws, rowMeta, netFilter, catFilter) {
+      const own = (m) => ({ m, get: (c) => getCell(ws, m.r, c) });
+      if (!netFilter.length && !catFilter.length) return rowMeta.map(own);
+
+      const head = rowMeta.filter(m => m.r < 2).map(own);
+      const shown = rowMeta.filter(m => m.r >= 2 && !isTotalBlock(m.netKey) && matchesFilter(m, netFilter, catFilter));
+      const detail = shown.filter(m => !m.catKey.startsWith("total "));
+      if (!detail.length) return head;
+
+      const body = [];
+      let nextId = 1000;
+      const subtotalLabel = (netKey) => {
+        const row = rowMeta.find(m => m.netKey === netKey && m.catKey.startsWith("total "));
+        return row ? row.resolvedCat : "";
+      };
+      shown.forEach((m, i) => {
+        body.push(own(m));
+        const blockEnds = !shown[i + 1] || shown[i + 1].netKey !== m.netKey;
+        const block = detail.filter(d => d.netKey === m.netKey);
+        // Without a category filter the sheet's own network subtotal is already correct.
+        const label = blockEnds && catFilter.length && block.length > 1 ? subtotalLabel(m.netKey) : "";
+        if (label) {
+          body.push(totalRow(ws, block, { ...m, r: nextId++, catKey: normKey(label), resolvedCat: label }, m.resolvedNet, label));
+        }
+      });
+
+      const addTotal = (rows, catLabel) => body.push(totalRow(ws, rows,
+        { r: nextId++, netKey: "weap total", resolvedNet: "WEAP Total", catKey: normKey(catLabel), resolvedCat: catLabel },
+        "WEAP Total", catLabel));
+      const cats = [...new Set(detail.map(m => m.catKey))];
+      if (cats.length > 1) {
+        cats.forEach(k => {
+          const rows = detail.filter(m => m.catKey === k);
+          addTotal(rows, rows[0].resolvedCat);
+        });
+      }
+      addTotal(detail, "Total");
+      return head.concat(body);
+    }
+
     function WeapDashboard() {
       const [sheetCtx, setSheetCtx] = useState(null);
       const [errorMsg, setErrorMsg] = useState("");
@@ -1113,11 +1171,8 @@
         const bRows = [];
         let matched = 0;
 
-        for (const m of rowMeta) {
-          if (m.r >= 2) {
-            if (!matchesFilter(m, netFilter, catFilter)) continue;
-            matched += 1;
-          }
+        for (const { m, get } of buildViewRows(ws, rowMeta, netFilter, catFilter)) {
+          if (m.r >= 2) matched += 1;
 
           let trClass = "";
           if (m.r === 0) trClass = "title-row";
@@ -1136,7 +1191,7 @@
             if (span && span.rowspan > 1) props.rowSpan = span.rowspan;
             if (span && span.colspan > 1) props.colSpan = span.colspan;
 
-            const cell = getCell(ws, m.r, c);
+            const cell = get(c);
             if (m.r <= 1) {
               tds.push(e("th", props, cell && cell.v != null ? String(cell.v) : ""));
               continue;
