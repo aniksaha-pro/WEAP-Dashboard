@@ -683,15 +683,15 @@
       const addTotal = (rows, catLabel) => body.push(totalRow(ws, rows,
         { r: nextId++, netKey: "weap total", resolvedNet: "Filtered Total", catKey: normKey(catLabel), resolvedCat: catLabel },
         "Filtered Total", catLabel));
+      // A single selected network is already covered by its own rows, so no Filtered Total is added.
+      if (netFilter.length === 1) return head.concat(body);
+
       const cats = [...new Set(detail.map(m => m.catKey))];
-      // Filtered Total is shown only when two or more networks are ticked.
-      if (netFilter.length > 1) {
-        cats.forEach(k => {
-          const rows = detail.filter(m => m.catKey === k);
-          addTotal(rows, rows[0].resolvedCat);
-        });
-        addTotal(detail, "Total");
-      }
+      cats.forEach(k => {
+        const rows = detail.filter(m => m.catKey === k);
+        addTotal(rows, rows[0].resolvedCat);
+      });
+      addTotal(detail, "Total");
       return head.concat(body);
     }
 
