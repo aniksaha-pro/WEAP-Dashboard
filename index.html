@@ -338,6 +338,23 @@
     .zoom-chart { width: 100%; height: 100%; }
     @media print { .zoom-overlay, .zoom-hint { display: none !important; } }
 
+    .wish-overlay {
+      position: fixed; inset: 0; z-index: 1100; padding: 16px;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(11, 17, 32, 0.72);
+    }
+    .wish-card {
+      width: min(440px, 100%); background: #ffffff; border-radius: 14px; overflow: hidden; text-align: center;
+      box-shadow: 0 24px 60px rgba(2, 6, 23, 0.45);
+    }
+    .wish-head { background: linear-gradient(135deg, #101c2e, #263b55); color: #ffffff; padding: 22px 20px 18px; }
+    .wish-head img { background: #ffffff; border-radius: 8px; padding: 4px 8px; height: 40px; }
+    .wish-head h2 { margin: 14px 0 0; font-size: 24px; letter-spacing: 0.02em; }
+    .wish-head h2 span { color: #fde047; }
+    .wish-body { padding: 18px 24px 22px; color: #334155; line-height: 1.6; font-size: 0.95rem; }
+    .wish-body p { margin: 0 0 16px; }
+    @media print { .wish-overlay { display: none !important; } }
+
     .bar-cell {
       position: relative;
       min-width: 68px;
@@ -693,6 +710,35 @@
       });
       addTotal(detail, "Total");
       return head.concat(body);
+    }
+
+    // New Year greeting: shown only on this date (Bangladesh time).
+    const WISH_DATE = "2027-01-02";
+    const isWishDay = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Dhaka" }) === WISH_DATE;
+
+    function NewYearWish() {
+      const [show, setShow] = useState(isWishDay);
+
+      useEffect(() => {
+        if (!show) return;
+        const esc = (ev) => { if (ev.key === "Escape") setShow(false); };
+        document.addEventListener("keydown", esc);
+        return () => document.removeEventListener("keydown", esc);
+      }, [show]);
+
+      if (!show) return null;
+      return e("div", { className: "wish-overlay", onClick: (ev) => { if (ev.target === ev.currentTarget) setShow(false); } },
+        e("div", { className: "wish-card", role: "dialog", "aria-modal": "true", "aria-labelledby": "wishTitle" },
+          e("div", { className: "wish-head" },
+            e("img", { src: WALTON_LOGO_SRC, alt: "Walton Logo" }),
+            e("h2", { id: "wishTitle" }, "Happy New Year ", e("span", null, "2027"))
+          ),
+          e("div", { className: "wish-body" },
+            e("p", null, "Wishing you good health, happiness and continued success. May the year ahead bring new milestones for all of us."),
+            e("button", { type: "button", className: "btn", autoFocus: true, onClick: () => setShow(false) }, "View Dashboard")
+          )
+        )
+      );
     }
 
     function WeapDashboard() {
@@ -1288,6 +1334,7 @@
 
       return e(React.Fragment, null,
         page,
+        e(NewYearWish),
         zoom && e("div", { className: "zoom-overlay", onClick: (ev) => { if (ev.target === ev.currentTarget) setZoom(null); } },
           e("div", { className: "zoom-panel", role: "dialog", "aria-modal": "true" },
             e("button", { className: "btn btn-secondary zoom-close", autoFocus: true, onClick: () => setZoom(null) }, "✕ Close"),
