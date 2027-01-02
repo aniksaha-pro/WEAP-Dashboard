@@ -690,8 +690,12 @@
         body.push(own(m));
         const blockEnds = !shown[i + 1] || shown[i + 1].netKey !== m.netKey;
         const block = detail.filter(d => d.netKey === m.netKey);
-        // Without a category filter the sheet's own network subtotal is already correct.
-        const label = blockEnds && catFilter.length && block.length > 1 ? subtotalLabel(m.netKey) : "";
+        // Without a category filter the sheet's own network subtotal is already shown.
+        // Networks with no subtotal in the sheet (such as CSD and Others) get a calculated one.
+        const sheetLabel = subtotalLabel(m.netKey);
+        const label = blockEnds && block.length > 1 && (catFilter.length || !sheetLabel)
+          ? sheetLabel || `Total ${m.resolvedNet.replace(/\s+Network$/i, "")}`
+          : "";
         if (label) {
           body.push(totalRow(ws, block, { ...m, r: nextId++, catKey: normKey(label), resolvedCat: label }, m.resolvedNet, label));
         }
