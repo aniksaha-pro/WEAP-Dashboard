@@ -691,7 +691,7 @@
         const blockEnds = !shown[i + 1] || shown[i + 1].netKey !== m.netKey;
         const block = detail.filter(d => d.netKey === m.netKey);
         // Without a category filter the sheet's own network subtotal is already correct.
-        const label = blockEnds && catFilter.length ? subtotalLabel(m.netKey) : "";
+        const label = blockEnds && catFilter.length && block.length > 1 ? subtotalLabel(m.netKey) : "";
         if (label) {
           body.push(totalRow(ws, block, { ...m, r: nextId++, catKey: normKey(label), resolvedCat: label }, m.resolvedNet, label));
         }
@@ -704,7 +704,8 @@
       if (netFilter.length === 1) return head.concat(body);
 
       const cats = [...new Set(detail.map(m => m.catKey))];
-      cats.forEach(k => {
+      // With one category, a category row would only repeat the Total row.
+      if (cats.length > 1) cats.forEach(k => {
         const rows = detail.filter(m => m.catKey === k);
         addTotal(rows, rows[0].resolvedCat);
       });
